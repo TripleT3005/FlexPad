@@ -17,8 +17,7 @@ on:
       - layouts/**
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -27,6 +26,9 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
       firmware_version: ${{ steps.version.outputs.firmware_version }}
@@ -35,6 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Read versions
@@ -127,10 +130,15 @@ jobs:
     needs: version
     if: needs.version.outputs.app_release == 'true' || needs.version.outputs.firmware_release == 'true' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
@@ -215,8 +223,13 @@ jobs:
             packaged: FlexPad
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -379,16 +392,17 @@ jobs:
             dist/*.sha256
           if-no-files-found: error
 
-
   release-firmware:
     needs: [version, firmware]
     if: github.event_name != 'pull_request' && needs.version.outputs.firmware_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           sparse-checkout: |
             .github/scripts
             flexpad-firmware/CHANGELOG.md
@@ -416,11 +430,13 @@ jobs:
       && needs.build.result == 'success'
       && contains(fromJSON('["success", "skipped"]'), needs.release-firmware.result)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           sparse-checkout: |
             .github/scripts
             flexpad-desktop/CHANGELOG.md
@@ -445,6 +461,9 @@ jobs:
 
   discord-firmware:
     needs: [version, release-firmware]
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.release-firmware.result == 'success' }}
+    permissions:
+      contents: read
     uses: TripleT3005/TripleT3005/.github/workflows/discord-release.yml@main
     with:
       title: FlexPad Firmware ${{ needs.version.outputs.firmware_version }}
@@ -457,7 +476,9 @@ jobs:
 
   discord-app:
     needs: [version, release-app]
-    if: ${{ !cancelled() && needs.release-app.result == 'success' }}
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.release-app.result == 'success' }}
+    permissions:
+      contents: read
     uses: TripleT3005/TripleT3005/.github/workflows/discord-release.yml@main
     with:
       title: FlexPad ${{ needs.version.outputs.app_version }}
