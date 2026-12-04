@@ -62,6 +62,7 @@ esp_bootloader_esp_idf::esp_app_desc!();
 
 const USB_VENDOR_ID: u16 = 0x303A;
 const USB_PRODUCT_ID: u16 = 0x1001;
+// Largest packet a full-speed USB device may send on control and bulk endpoints.
 const MAX_PACKET_SIZE: usize = 64;
 const HID_PACKET_SIZE: u16 = 16;
 const HID_POLL_MS: u8 = 5;

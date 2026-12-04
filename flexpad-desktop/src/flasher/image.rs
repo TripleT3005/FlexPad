@@ -1,5 +1,6 @@
 // Constants
 
+// Offsets and codes of the ESP-IDF image header and partition table.
 const IMAGE_MAGIC: u8 = 0xE9;
 const FLASH_SIZE_BYTE: usize = 3;
 const MEGABYTE: u32 = 0x10_0000;

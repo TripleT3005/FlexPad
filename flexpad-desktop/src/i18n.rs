@@ -370,6 +370,7 @@ fn platform_languages() -> Vec<String> {
 
     type CFTypeRef = *const c_void;
     type CFIndex = isize;
+    // kCFStringEncodingUTF8
     const UTF8_ENCODING: u32 = 0x0800_0100;
 
     #[link(name = "CoreFoundation", kind = "framework")]

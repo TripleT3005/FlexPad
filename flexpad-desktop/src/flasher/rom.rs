@@ -1,5 +1,7 @@
 // Constants
 
+// Packet layout, checksum seed and sync payload are fixed by the ESP32-S3 ROM serial loader
+// (see the esptool serial protocol documentation).
 pub const FLASH_BLOCK_SIZE: usize = 0x400;
 const DIRECTION_REQUEST: u8 = 0x00;
 const DIRECTION_RESPONSE: u8 = 0x01;

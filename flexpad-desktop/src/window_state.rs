@@ -8,6 +8,7 @@ use crate::config::app_dirs;
 
 pub const MIN_WINDOW_SIZE: Size = Size::new(1060.0, 640.0);
 
+// A restored window counts as visible while its title bar is on a monitor, so it can be dragged.
 #[cfg(windows)]
 const TITLE_BAR_HEIGHT: i32 = 32;
 
