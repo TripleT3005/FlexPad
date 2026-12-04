@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 description = "Desktop configurator for the FlexPad macro pad"
 license = "MIT"
+repository = "https://github.com/TripleT3005/FlexPad"
 publish = false
 
 [[bin]]

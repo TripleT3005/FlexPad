@@ -9,7 +9,7 @@ use crate::texts;
 // Constants
 
 const UPDATE_VARIABLE: &str = "UPDATE_LANGUAGES";
-const ISSUES: &str = "https://github.com/TripleT3005/FlexPad/issues";
+const ISSUES: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/issues");
 const TITLE_PREFIX: &str = "# FlexPad language file: ";
 const REVIEWED_PREFIX: &str = "# Reviewed by: ";
 const CATEGORIES: [(&str, &str); 3] = [

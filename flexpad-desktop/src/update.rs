@@ -7,8 +7,10 @@ use std::time::Duration;
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
-const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/TripleT3005/FlexPad/releases/latest";
-const RELEASE_PAGE_PREFIX: &str = "https://github.com/TripleT3005/FlexPad/releases/";
+const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
+const RELEASE_PAGE_PREFIX: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/");
+const GITHUB_PREFIX: &str = "https://github.com/";
+const GITHUB_API_PREFIX: &str = "https://api.github.com/repos/";
 const TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_RESPONSE_BYTES: u64 = 256 * 1024;
 
@@ -70,13 +72,19 @@ pub fn newer_release(json: &str, current: &str) -> Option<ReleaseInfo> {
 
 // Network
 
+fn latest_release_url() -> Option<String> {
+    let repository = REPOSITORY.strip_prefix(GITHUB_PREFIX)?;
+    Some(format!("{GITHUB_API_PREFIX}{repository}/releases/latest"))
+}
+
 pub fn check_for_update() -> Result<Option<ReleaseInfo>, String> {
+    let url = latest_release_url().ok_or_else(|| format!("{REPOSITORY} is not on GitHub"))?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
         .build()
         .into();
     let json = agent
-        .get(LATEST_RELEASE_URL)
+        .get(&url)
         .header("User-Agent", format!("FlexPad/{APP_VERSION}"))
         .header("Accept", "application/vnd.github+json")
         .call()
@@ -123,10 +131,19 @@ fn browser_command(url: &str) -> Command {
 mod tests {
     use super::*;
 
-    const RELEASE_JSON: &str = r#"{"tag_name":"v1.2.0","name":"FlexPad 1.2.0","html_url":"https://github.com/TripleT3005/FlexPad/releases/tag/v1.2.0","assets":[]}"#;
+    fn page(path: &str) -> String {
+        format!("{REPOSITORY}/{path}")
+    }
 
     fn release_json(tag: &str, url: &str) -> String {
         format!(r#"{{"tag_name":"{tag}","html_url":"{url}"}}"#)
+    }
+
+    fn latest_release_json() -> String {
+        format!(
+            r#"{{"tag_name":"v1.2.0","name":"FlexPad 1.2.0","html_url":"{}","assets":[]}}"#,
+            page("releases/tag/v1.2.0")
+        )
     }
 
     // Versions
@@ -162,27 +179,24 @@ mod tests {
 
     #[test]
     fn accepts_only_release_urls_of_this_project() {
-        assert!(is_release_url(
-            "https://github.com/TripleT3005/FlexPad/releases/tag/v0.3.0"
-        ));
+        assert!(is_release_url(&page("releases/tag/v0.3.0")));
+        assert!(!is_release_url(&page("releases/")));
+        assert!(!is_release_url(&page("issues/1")));
+        assert!(!is_release_url(&format!("{REPOSITORY}X/releases/tag/v1")));
         assert!(!is_release_url(
-            "https://github.com/TripleT3005/FlexPad/releases/"
+            &page("releases/tag/v1").replacen("https://", "http://", 1)
         ));
-        assert!(!is_release_url(
-            "https://github.com/TripleT3005/FlexPad/issues/1"
-        ));
-        assert!(!is_release_url(
-            "https://github.com/TripleT3005/FlexPadX/releases/tag/v1"
-        ));
-        assert!(!is_release_url(
-            "http://github.com/TripleT3005/FlexPad/releases/tag/v1"
-        ));
-        assert!(!is_release_url(
-            "https://evil.example/https://github.com/TripleT3005/FlexPad/releases/"
-        ));
-        assert!(!is_release_url(
-            "https://github.com/TripleT3005/FlexPad/releases/a b"
-        ));
+        assert!(!is_release_url(&format!(
+            "https://evil.example/{RELEASE_PAGE_PREFIX}"
+        )));
+        assert!(!is_release_url(&page("releases/a b")));
+    }
+
+    #[test]
+    fn builds_the_api_address_from_the_repository() {
+        let url = latest_release_url().expect("the repository is on GitHub");
+        assert!(url.starts_with(GITHUB_API_PREFIX), "{url}");
+        assert!(url.ends_with("/FlexPad/releases/latest"), "{url}");
     }
 
     // Response
@@ -190,17 +204,18 @@ mod tests {
     #[test]
     fn reads_the_latest_release() {
         assert_eq!(
-            parse_release(RELEASE_JSON),
+            parse_release(&latest_release_json()),
             Some(ReleaseInfo {
                 version: "1.2.0".to_string(),
-                url: "https://github.com/TripleT3005/FlexPad/releases/tag/v1.2.0".to_string(),
+                url: page("releases/tag/v1.2.0"),
             })
         );
     }
 
     #[test]
     fn rejects_unusable_responses() {
-        let page = "https://github.com/TripleT3005/FlexPad/releases/tag/x";
+        let page = page("releases/tag/x");
+        let page = page.as_str();
         assert_eq!(parse_release("not json"), None);
         assert_eq!(parse_release("{}"), None);
         assert_eq!(parse_release("[]"), None);
@@ -214,8 +229,9 @@ mod tests {
 
     #[test]
     fn reports_only_newer_releases() {
-        assert!(newer_release(RELEASE_JSON, "1.0.0").is_some());
-        assert!(newer_release(RELEASE_JSON, "1.2.0").is_none());
-        assert!(newer_release(RELEASE_JSON, "1.10.0").is_none());
+        let json = latest_release_json();
+        assert!(newer_release(&json, "1.0.0").is_some());
+        assert!(newer_release(&json, "1.2.0").is_none());
+        assert!(newer_release(&json, "1.10.0").is_none());
     }
 }

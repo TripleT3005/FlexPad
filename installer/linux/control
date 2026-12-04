@@ -6,7 +6,7 @@ Installed-Size: INSTALLED_SIZE
 Depends: LINKED_LIBRARIES, libxkbcommon0, libxkbcommon-x11-0
 Section: utils
 Priority: optional
-Homepage: https://github.com/TripleT3005/FlexPad
+Homepage: APP_URL
 Description: Configurator for the FlexPad macro pad
  Desktop app to place buttons and rotary encoders of an ESP32-S3 based
  macro pad on a canvas, assign GPIO pins and macros, and send the

@@ -16,7 +16,7 @@ use layout_files::{Keystrokes, Stroke, parse, resolve};
 // Constants
 
 const UPDATE_VARIABLE: &str = "UPDATE_LAYOUTS";
-const ISSUES: &str = "https://github.com/TripleT3005/FlexPad/issues";
+const ISSUES: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/issues");
 const DOCUMENT: &str = "../LAYOUTS.md";
 
 // Files
