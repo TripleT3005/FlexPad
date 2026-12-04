@@ -1,3 +1,4 @@
+use semver::Version;
 use serde::Deserialize;
 use std::process::Command;
 use std::time::Duration;
@@ -30,17 +31,8 @@ struct ReleaseResponse {
 
 // Versions
 
-pub fn parse_version(text: &str) -> Option<(u64, u64, u64)> {
-    let mut parts = text.split('.');
-    let mut next = || {
-        let part = parts.next()?;
-        if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
-            return None;
-        }
-        part.parse().ok()
-    };
-    let version = (next()?, next()?, next()?);
-    parts.next().is_none().then_some(version)
+pub fn parse_version(text: &str) -> Option<Version> {
+    Version::parse(text).ok()
 }
 
 pub fn is_newer(candidate: &str, current: &str) -> bool {
@@ -59,7 +51,9 @@ pub fn is_release_url(url: &str) -> bool {
 pub fn parse_release(json: &str) -> Option<ReleaseInfo> {
     let response: ReleaseResponse = serde_json::from_str(json).ok()?;
     let version = response.tag_name.strip_prefix('v')?;
-    parse_version(version)?;
+    if !parse_version(version)?.pre.is_empty() {
+        return None;
+    }
     is_release_url(&response.html_url).then(|| ReleaseInfo {
         version: version.to_string(),
         url: response.html_url,
@@ -149,18 +143,10 @@ mod tests {
     // Versions
 
     #[test]
-    fn parses_three_numeric_parts() {
-        assert_eq!(parse_version("0.10.2"), Some((0, 10, 2)));
-        for bad in [
-            "",
-            "1.2",
-            "1.2.3.4",
-            "1.2.x",
-            "1.2.3-beta.1",
-            "v1.2.3",
-            "1..3",
-            "+1.2.3",
-        ] {
+    fn parses_semantic_versions() {
+        assert_eq!(parse_version("0.10.2"), Some(Version::new(0, 10, 2)));
+        assert!(parse_version("1.2.3-beta.1").is_some());
+        for bad in ["", "1.2", "1.2.3.4", "1.2.x", "v1.2.3", "1..3", "+1.2.3"] {
             assert_eq!(parse_version(bad), None, "{bad}");
         }
     }
@@ -173,6 +159,14 @@ mod tests {
         assert!(!is_newer("0.1.9", "0.2.0"));
         assert!(!is_newer("garbage", "0.2.0"));
         assert!(!is_newer("0.3.0", "garbage"));
+    }
+
+    #[test]
+    fn a_release_is_newer_than_its_pre_releases() {
+        assert!(is_newer("1.9.0", "1.9.0-beta.1"));
+        assert!(is_newer("1.9.0-beta.2", "1.9.0-beta.1"));
+        assert!(!is_newer("1.9.0-beta.1", "1.9.0"));
+        assert!(!is_newer("1.8.0", "1.9.0-beta.1"));
     }
 
     // Release page

@@ -15,6 +15,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - The Linux packages and the Linux archive run on systems with glibc 2.35 or newer, e.g. Ubuntu 22.04 and Debian 12.
 - `THIRD-PARTY-LICENSES.txt` no longer lists components that are only used while building, such as procedural macros.
 
+#### Fixed
+- A pre-release of the app (e.g. 1.9.0-beta.1) now shows the update notice for the final release of the same version.
+
 ### Deutsch
 
 #### Neu
@@ -23,6 +26,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Geändert
 - Die Linux-Pakete und das Linux-Archiv laufen auf Systemen mit glibc 2.35 oder neuer, z. B. Ubuntu 22.04 und Debian 12.
 - `THIRD-PARTY-LICENSES.txt` nennt keine Komponenten mehr, die nur beim Bauen verwendet werden, etwa prozedurale Makros.
+
+#### Behoben
+- Eine Vorabversion der App (z. B. 1.9.0-beta.1) zeigt jetzt den Update-Hinweis für das fertige Release derselben Version.
 
 ## [1.8.0] – 2026-11-26
 
