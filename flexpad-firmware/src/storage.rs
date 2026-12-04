@@ -1,3 +1,5 @@
+use crc::{CRC_32_ISO_HDLC, Crc};
+
 // Constants
 
 pub const SLOT_SIZE: u32 = 32 * 1024;
@@ -167,16 +169,11 @@ pub fn save<F: ConfigFlash>(
 
 // Checksum
 
+// The profiles already stored on devices use CRC-32 as in zlib (ISO-HDLC); changing it would discard them.
+const CRC32: Crc<u32> = Crc::<u32>::new(&CRC_32_ISO_HDLC);
+
 pub fn crc32(data: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFFu32;
-    for &byte in data {
-        crc ^= u32::from(byte);
-        for _ in 0..8 {
-            let mask = (crc & 1).wrapping_neg();
-            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
-        }
-    }
-    !crc
+    CRC32.checksum(data)
 }
 
 #[cfg(test)]

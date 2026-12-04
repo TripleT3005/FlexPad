@@ -781,6 +781,7 @@ name = "flexpad-desktop"
 version = "1.8.0"
 dependencies = [
  "iced",
+ "semver",
  "serde",
  "serde_json",
  "serialport",
