@@ -6,6 +6,22 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 
 ## [Unreleased]
 
+### English
+
+#### Added
+- The firmware image and its license file come with a build provenance attestation (`gh attestation verify <file> --repo TripleT3005/FlexPad`).
+
+#### Changed
+- The license file of the firmware no longer lists components that are only used while building.
+
+### Deutsch
+
+#### Neu
+- Firmware-Image und Lizenzdatei haben einen Herkunftsnachweis (`gh attestation verify <Datei> --repo TripleT3005/FlexPad`).
+
+#### Geändert
+- Die Lizenzdatei der Firmware nennt keine Komponenten mehr, die nur beim Bauen verwendet werden.
+
 ## [1.5.0] – 2026-11-26
 
 ### English

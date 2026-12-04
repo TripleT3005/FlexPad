@@ -6,6 +6,24 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 ## [Unreleased]
 
+### English
+
+#### Added
+- Every release file comes with a build provenance attestation; `gh attestation verify <file> --repo TripleT3005/FlexPad` checks that it was built by the release workflow.
+
+#### Changed
+- The Linux packages and the Linux archive run on systems with glibc 2.35 or newer, e.g. Ubuntu 22.04 and Debian 12.
+- `THIRD-PARTY-LICENSES.txt` no longer lists components that are only used while building, such as procedural macros.
+
+### Deutsch
+
+#### Neu
+- Zu jeder Release-Datei gibt es einen Herkunftsnachweis; `gh attestation verify <Datei> --repo TripleT3005/FlexPad` prüft, dass sie vom Release-Workflow gebaut wurde.
+
+#### Geändert
+- Die Linux-Pakete und das Linux-Archiv laufen auf Systemen mit glibc 2.35 oder neuer, z. B. Ubuntu 22.04 und Debian 12.
+- `THIRD-PARTY-LICENSES.txt` nennt keine Komponenten mehr, die nur beim Bauen verwendet werden, etwa prozedurale Makros.
+
 ## [1.8.0] – 2026-11-26
 
 ### English
