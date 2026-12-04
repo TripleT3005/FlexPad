@@ -1,8 +1,6 @@
 // Constants
 
 pub const POLL_INTERVAL_MS: u64 = 1;
-pub const DEFAULT_DEBOUNCE_MS: u8 = 10;
-pub const MAX_DEBOUNCE_MS: u8 = 200;
 
 // Types
 
@@ -65,6 +63,8 @@ impl Debouncer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use flexpad_shared::components::limits::DEFAULT_DEBOUNCE_MS;
 
     fn run(debouncer: &mut Debouncer, samples: &[bool]) -> Vec<(usize, Edge)> {
         samples

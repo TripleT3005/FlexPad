@@ -6,14 +6,11 @@ on:
       - .github/workflows/ci-desktop.yml
       - assets/icons/**
       - flexpad-desktop/**
-      - flexpad-firmware/build/**
+      - flexpad-shared/**
       - LAYOUTS.md
       - layouts/**
       - flexpad-firmware/Cargo.toml
       - flexpad-firmware/CHANGELOG.md
-      - flexpad-firmware/src/keys.rs
-      - flexpad-firmware/src/layouts.rs
-      - flexpad-firmware/src/protocol.rs
   push:
     branches: [main]
 
@@ -55,6 +52,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             flexpad-desktop/target
+            flexpad-shared/target
           key: cargo-${{ runner.os }}-${{ hashFiles('flexpad-desktop/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
 
@@ -66,6 +64,13 @@ jobs:
 
       - name: Test
         run: cargo test --locked
+
+      - name: Check the shared crate
+        working-directory: flexpad-shared
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --all-features --locked -- -D warnings
+          cargo test --all-features --locked
 
       - name: Check third-party licenses
         if: runner.os == 'Linux'

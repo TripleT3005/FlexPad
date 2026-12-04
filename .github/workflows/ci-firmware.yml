@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/ci-firmware.yml
       - flexpad-firmware/**
+      - flexpad-shared/**
       - layouts/**
   push:
     branches: [main]

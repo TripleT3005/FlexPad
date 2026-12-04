@@ -1,8 +1,8 @@
 use core::str::Chars;
 
 use crate::hid::{KeyboardState, MAX_REPORT_SIZE, consumer_report, stroke_report};
-use crate::layouts::{KeyboardLayout, Stroke, keystrokes};
 use crate::macros::{Action, Actions};
+use flexpad_shared::layouts::{KeyboardLayout, Stroke, keystrokes};
 
 // Constants
 

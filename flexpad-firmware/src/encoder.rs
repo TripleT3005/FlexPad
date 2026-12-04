@@ -1,6 +1,5 @@
 // Constants
 
-pub const DEFAULT_STEPS_PER_DETENT: u8 = 4;
 // With the pull-ups both contacts read high while the knob rests in a detent.
 const REST_STATE: u8 = 0b11;
 // Indexed by previous << 2 | current state; impossible jumps from bounce count as no step.

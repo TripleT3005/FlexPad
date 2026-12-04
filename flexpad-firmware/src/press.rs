@@ -1,17 +1,5 @@
 use crate::buttons::Edge;
 
-// Constants
-
-pub const DEFAULT_LONG_PRESS_MS: u16 = 500;
-pub const MIN_LONG_PRESS_MS: u16 = 200;
-pub const MAX_LONG_PRESS_MS: u16 = 2000;
-pub const DEFAULT_REPEAT_DELAY_MS: u16 = 500;
-pub const MIN_REPEAT_DELAY_MS: u16 = 100;
-pub const MAX_REPEAT_DELAY_MS: u16 = 2000;
-pub const DEFAULT_REPEAT_INTERVAL_MS: u16 = 100;
-pub const MIN_REPEAT_INTERVAL_MS: u16 = 20;
-pub const MAX_REPEAT_INTERVAL_MS: u16 = 1000;
-
 // Types
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,6 +104,11 @@ impl PressTimer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use flexpad_shared::components::limits::{
+        DEFAULT_LONG_PRESS_MS, DEFAULT_REPEAT_DELAY_MS, DEFAULT_REPEAT_INTERVAL_MS,
+        MAX_LONG_PRESS_MS,
+    };
 
     const LONG: PressMode = PressMode::LongPress {
         after_ms: DEFAULT_LONG_PRESS_MS,

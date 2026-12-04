@@ -503,9 +503,7 @@ mod tests {
     }
 
     fn is_layout_name(key: &str) -> bool {
-        KeyboardLayout::ALL
-            .iter()
-            .any(|layout| layout.text_key() == key)
+        KeyboardLayout::all().any(|layout| layout.text_key() == key)
     }
 
     fn english() -> HashMap<String, String> {

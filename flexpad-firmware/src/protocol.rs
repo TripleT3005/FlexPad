@@ -4,13 +4,12 @@ use crate::buttons::Edge;
 use crate::config::{ConfigError, MAX_CONFIG_SIZE};
 use crate::encoder::Direction;
 use crate::macros::{MacroBuffer, MacroError};
+use flexpad_shared::protocol::PROTOCOL_VERSION;
 
 // Constants
 
 pub const PRODUCT_NAME: &str = "FlexPad";
-pub const PROTOCOL_VERSION: u32 = 1;
 pub const MAX_LINE_LENGTH: usize = MAX_CONFIG_SIZE + 64;
-pub const CONFIG_DATA_PREFIX: &str = "CONFIG_DATA:";
 pub const EMPTY_CONFIG: &str = "{}";
 
 // Line reading

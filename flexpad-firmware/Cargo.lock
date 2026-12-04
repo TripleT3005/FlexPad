@@ -1026,8 +1026,13 @@ dependencies = [
  "esp-println",
  "esp-rtos",
  "esp-storage",
+ "flexpad-shared",
  "static_cell",
 ]
+
+[[package]]
+name = "flexpad-shared"
+version = "0.0.0"
 
 [[package]]
 name = "fnv"

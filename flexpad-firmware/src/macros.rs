@@ -1,8 +1,8 @@
 use core::fmt::{self, Display, Write};
 
 use crate::json::{self, JsonError, JsonStr, Parser};
-use crate::keys::{Key, key_from_name, media_usage_from_name};
-use crate::layouts::KeyboardLayout;
+use flexpad_shared::keys::{Key, key_from_name, media_usage_from_name};
+use flexpad_shared::layouts::KeyboardLayout;
 
 // Constants
 

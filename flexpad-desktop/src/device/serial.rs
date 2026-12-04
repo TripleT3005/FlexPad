@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use super::connection::{Connection, READ_TIMEOUT};
 use crate::{i18n, texts};
+use flexpad_shared::protocol::CONFIG_DATA_PREFIX;
 
 // Constants
 
@@ -11,7 +12,6 @@ use crate::{i18n, texts};
 const ESPRESSIF_VID: u16 = 0x303A;
 const SERIAL_PREFIX: &str = "FlexPad-";
 const PORT_SETTLE_MS: u64 = 100;
-pub const PROTOCOL_VERSION: u32 = 1;
 // Firmware from before the protocol field answers without it and speaks version 1.
 const LEGACY_PROTOCOL_VERSION: u32 = 1;
 
@@ -132,7 +132,7 @@ pub fn connect_to_port(port_name: &str) -> Result<Connection, String> {
 pub fn fetch_config_from_device(connection: &Connection) -> Result<String, String> {
     connection.request("GET_CONFIG", |response| {
         response
-            .strip_prefix("CONFIG_DATA:")
+            .strip_prefix(CONFIG_DATA_PREFIX)
             .map(|json| Ok(json.trim().to_string()))
     })
 }
@@ -262,21 +262,6 @@ mod tests {
                 .protocol_version,
             1
         );
-    }
-
-    #[test]
-    fn app_and_firmware_speak_the_same_protocol() {
-        let firmware = include_str!("../../../flexpad-firmware/src/protocol.rs");
-        let declared = firmware
-            .lines()
-            .find_map(|line| {
-                line.trim()
-                    .strip_prefix("pub const PROTOCOL_VERSION: u32 = ")
-            })
-            .and_then(|value| value.strip_suffix(';'))
-            .and_then(|value| value.parse::<u32>().ok());
-
-        assert_eq!(declared, Some(PROTOCOL_VERSION));
     }
 
     // Macro responses

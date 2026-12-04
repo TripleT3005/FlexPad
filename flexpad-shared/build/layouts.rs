@@ -3,9 +3,7 @@ use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-#[allow(dead_code)]
-#[path = "../src/keys.rs"]
-pub mod keys;
+use crate::keys;
 
 // Constants
 

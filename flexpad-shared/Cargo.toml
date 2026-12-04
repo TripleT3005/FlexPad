@@ -1,0 +1,12 @@
+[package]
+name = "flexpad-shared"
+edition = "2024"
+rust-version = "1.88"
+description = "Protocol, component and keyboard layout definitions shared by the FlexPad firmware and app"
+license = "MIT"
+authors = ["TripleT3005"]
+publish = false
+
+[features]
+# Exposes the layout file parser that the build script uses, for the app's layout tests.
+layout-files = []

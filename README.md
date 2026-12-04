@@ -156,6 +156,8 @@ cargo run --release
 
 `cargo test` runs the unit tests; CI checks formatting, `clippy` and tests on Windows, Linux and macOS.
 
+What app and firmware must agree on lives in [`flexpad-shared`](flexpad-shared): the protocol version, the component kinds with their limits and input pins, the key names and the keyboard layouts from [`layouts`](layouts). Both build it as a dependency; `cargo test --all-features` in that folder runs its own tests. A change there affects both programs, so it usually needs a new firmware version.
+
 The license list for releases is created with [`third_party_licenses.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/third_party_licenses.py) (Python 3, standard library only), e.g. `python third_party_licenses.py --manifest-path flexpad-desktop/Cargo.toml --rust-std --output THIRD-PARTY-LICENSES.txt` in the repository root. The Windows installer needs this file.
 
 Without further setup the app is built without firmware, and firmware updates are disabled. To embed a firmware image, point `FLEXPAD_FIRMWARE_IMAGE` to a merged image (built as in [Firmware](#firmware-1) with `espflash save-image --chip esp32s3 --merge --skip-padding --flash-size 8mb --partition-table partitions.csv <elf> <image>`), e.g. `FLEXPAD_FIRMWARE_IMAGE=/path/to/firmware.bin cargo build --release`. The release workflow does this with the firmware built in the same run.
@@ -349,6 +351,8 @@ cargo run --release
 ```
 
 `cargo test` führt die Unit-Tests aus; die CI prüft Formatierung, `clippy` und Tests unter Windows, Linux und macOS.
+
+Was App und Firmware gleich sehen müssen, steht in [`flexpad-shared`](flexpad-shared): die Protokollversion, die Bauteilarten mit ihren Grenzwerten und Eingangspins, die Tastennamen und die Tastaturlayouts aus [`layouts`](layouts). Beide bauen die Crate als Abhängigkeit ein; `cargo test --all-features` in diesem Ordner führt ihre eigenen Tests aus. Eine Änderung dort betrifft beide Programme und braucht daher meist eine neue Firmware-Version.
 
 Die Lizenzliste für Releases entsteht mit [`third_party_licenses.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/third_party_licenses.py) (Python 3, nur Standardbibliothek), z. B. mit `python third_party_licenses.py --manifest-path flexpad-desktop/Cargo.toml --rust-std --output THIRD-PARTY-LICENSES.txt` im Wurzelordner des Repos. Der Windows-Installer braucht diese Datei.
 
