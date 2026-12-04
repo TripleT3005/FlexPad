@@ -44,13 +44,13 @@ Download the app from [Releases](../../releases) (releases named `FlexPad <versi
 
 **macOS:** open `…-macos-arm64.dmg` (Apple silicon) and drag FlexPad into the Applications folder.
 
-**Linux:** on Debian, Ubuntu, Linux Mint and similar, install `flexpad_<version>_amd64.deb` (e.g. `sudo apt install ./flexpad_1.2.0_amd64.deb`); on Fedora, openSUSE and similar, install `flexpad-<version>-1.x86_64.rpm` (e.g. `sudo dnf install ./flexpad-1.2.0-1.x86_64.rpm`). Both add FlexPad to the application menu. For other distributions, extract `…-linux-x64.tar.gz` and start `flexpad`; it needs `libudev`. To access the USB serial port, your user must be in the group `dialout` (Debian, Ubuntu, Fedora) or `uucp` (Arch): `sudo usermod -aG dialout $USER`, then log in again.
+**Linux:** on Debian, Ubuntu, Linux Mint and similar, install `flexpad_<version>_amd64.deb` (e.g. `sudo apt install ./flexpad_1.2.0_amd64.deb`); on Fedora, openSUSE and similar, install `flexpad-<version>-1.x86_64.rpm` (e.g. `sudo dnf install ./flexpad-1.2.0-1.x86_64.rpm`). Both add FlexPad to the application menu. For other distributions, extract `…-linux-x64.tar.gz` and start `flexpad`; it needs `libudev` and glibc 2.35 or newer (e.g. Ubuntu 22.04, Debian 12, Fedora 36). To access the USB serial port, your user must be in the group `dialout` (Debian, Ubuntu, Fedora) or `uucp` (Arch): `sudo usermod -aG dialout $USER`, then log in again.
 
 The app is not signed, so the system may warn on the first start:
 - **Windows:** SmartScreen → "More info" → "Run anyway"
 - **macOS:** the app is not notarized by Apple. On the first start macOS refuses to open it; then choose System Settings → Privacy & Security → "Open Anyway" (on older versions: right-click the app → "Open"). This is needed only once.
 
-Each download has a `.sha256` file to verify it.
+Each download has a `.sha256` file to verify it, and the release notes link a VirusTotal scan. `gh attestation verify <file> --repo TripleT3005/FlexPad` checks that a file was built by the release workflow of this repository.
 
 #### Installer parameters
 | Parameter | Effect |
@@ -156,7 +156,7 @@ cargo run --release
 
 `cargo test` runs the unit tests; CI checks formatting, `clippy` and tests on Windows, Linux and macOS.
 
-The license list for releases is created with Python 3 (standard library only), e.g. `python ../.github/scripts/third_party_licenses.py --rust-std --output ../THIRD-PARTY-LICENSES.txt` in `flexpad-desktop`. The Windows installer needs this file. `python -m unittest discover -s .github/scripts` tests the script.
+The license list for releases is created with [`third_party_licenses.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/third_party_licenses.py) (Python 3, standard library only), e.g. `python third_party_licenses.py --manifest-path flexpad-desktop/Cargo.toml --rust-std --output THIRD-PARTY-LICENSES.txt` in the repository root. The Windows installer needs this file.
 
 Without further setup the app is built without firmware, and firmware updates are disabled. To embed a firmware image, point `FLEXPAD_FIRMWARE_IMAGE` to a merged image (built as in [Firmware](#firmware-1) with `espflash save-image --chip esp32s3 --merge --skip-padding --flash-size 8mb --partition-table partitions.csv <elf> <image>`), e.g. `FLEXPAD_FIRMWARE_IMAGE=/path/to/firmware.bin cargo build --release`. The release workflow does this with the firmware built in the same run.
 
@@ -189,14 +189,14 @@ After flashing, press **RESET** (or unplug the board briefly) to start the firmw
 #### Releases
 App and firmware have their own versions: `flexpad-desktop/Cargo.toml` with [flexpad-desktop/CHANGELOG.md](flexpad-desktop/CHANGELOG.md), and `flexpad-firmware/Cargo.toml` with [flexpad-firmware/CHANGELOG.md](flexpad-firmware/CHANGELOG.md). A test and the release workflow check that each version matches the newest section of its changelog. When a new version is merged into `main`, the release workflow publishes it: the app as `v<version>` (marked as latest release), the firmware as `firmware-v<version>`; the changelog section becomes the release notes. The app always contains the current firmware, so a new firmware version also needs a new app version, otherwise the release fails; a new app version alone does not need a firmware release. Changes without a new version are collected under `[Unreleased]`; a release fails while that section still has entries. Versions `0.x` and versions with a suffix like `1.1.0-beta.1` are published as pre-releases. Compatibility between app and firmware is decided by the protocol version in `GET_DEVICE_INFO` (see [docs/protocol.md](docs/protocol.md)), not by equal version numbers.
 
-Dependabot updates of components built into the app or the firmware are not entered in the changelogs one by one, but collected in the section of the next version of the app or the firmware, in English and German, e.g. `Updated third-party components: tokio 1.54.1.` `python .github/scripts/dependency_updates.py --manifest-path flexpad-desktop/Cargo.toml` lists them for the app since its last release and suggests the entry; for the firmware, use `--manifest-path flexpad-firmware/Cargo.toml --tag-pattern firmware-v*`. The release workflow fails if one of them is missing from the section of the new version.
+Dependabot updates of components built into the app or the firmware are not entered in the changelogs one by one, but collected in the section of the next version of the app or the firmware, in English and German, e.g. `Updated third-party components: tokio 1.54.1.` [`dependency_updates.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/dependency_updates.py) with `--manifest-path flexpad-desktop/Cargo.toml --changelog flexpad-desktop/CHANGELOG.md` lists them for the app since its last release and suggests the entry; for the firmware, use `--manifest-path flexpad-firmware/Cargo.toml --changelog flexpad-firmware/CHANGELOG.md --tag-pattern firmware-v*`. The release workflow fails if one of them is missing from the section of the new version.
 
 <!-- /web:skip -->
 
 ### License
 [MIT](LICENSE)
 
-Release packages, the installer and the Linux packages include `THIRD-PARTY-LICENSES.txt` with the licenses of all third-party components built into the app and its embedded firmware; each firmware release has its own `FlexPad-firmware-<version>-third-party-licenses.txt`. The CI fails if a dependency uses a license that is not on the allow list in [`.github/scripts/third_party_licenses.py`](.github/scripts/third_party_licenses.py).
+Release packages, the installer and the Linux packages include `THIRD-PARTY-LICENSES.txt` with the licenses of all third-party components built into the app and its embedded firmware; each firmware release has its own `FlexPad-firmware-<version>-third-party-licenses.txt`. The CI fails if a dependency uses a license that is not on the allow list in [`third_party_licenses.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/third_party_licenses.py).
 
 ## Deutsch
 
@@ -238,13 +238,13 @@ Die App gibt es unter [Releases](../../releases) (Releases mit Namen `FlexPad <V
 
 **macOS:** `…-macos-arm64.dmg` (Apple Silicon) öffnen und FlexPad in den Ordner Programme ziehen.
 
-**Linux:** Unter Debian, Ubuntu, Linux Mint und ähnlichen `flexpad_<Version>_amd64.deb` installieren (z. B. `sudo apt install ./flexpad_1.2.0_amd64.deb`), unter Fedora, openSUSE und ähnlichen `flexpad-<Version>-1.x86_64.rpm` (z. B. `sudo dnf install ./flexpad-1.2.0-1.x86_64.rpm`). Beide tragen FlexPad ins Anwendungsmenü ein. Für andere Distributionen `…-linux-x64.tar.gz` entpacken und `flexpad` starten; es braucht `libudev`. Für den Zugriff auf den USB-Seriell-Port muss der eigene Benutzer in der Gruppe `dialout` (Debian, Ubuntu, Fedora) bzw. `uucp` (Arch) sein: `sudo usermod -aG dialout $USER`, danach neu anmelden.
+**Linux:** Unter Debian, Ubuntu, Linux Mint und ähnlichen `flexpad_<Version>_amd64.deb` installieren (z. B. `sudo apt install ./flexpad_1.2.0_amd64.deb`), unter Fedora, openSUSE und ähnlichen `flexpad-<Version>-1.x86_64.rpm` (z. B. `sudo dnf install ./flexpad-1.2.0-1.x86_64.rpm`). Beide tragen FlexPad ins Anwendungsmenü ein. Für andere Distributionen `…-linux-x64.tar.gz` entpacken und `flexpad` starten; es braucht `libudev` und glibc 2.35 oder neuer (z. B. Ubuntu 22.04, Debian 12, Fedora 36). Für den Zugriff auf den USB-Seriell-Port muss der eigene Benutzer in der Gruppe `dialout` (Debian, Ubuntu, Fedora) bzw. `uucp` (Arch) sein: `sudo usermod -aG dialout $USER`, danach neu anmelden.
 
 Die Anwendung ist nicht signiert, deshalb warnt das System beim ersten Start eventuell:
 - **Windows:** SmartScreen → „Weitere Informationen“ → „Trotzdem ausführen“
 - **macOS:** Die App ist nicht von Apple beglaubigt. Beim ersten Start verweigert macOS das Öffnen; dann unter Systemeinstellungen → Datenschutz & Sicherheit „Dennoch öffnen“ wählen (bei älteren Versionen: Rechtsklick auf die App → „Öffnen“). Das ist nur einmal nötig.
 
-Zu jedem Download gibt es eine `.sha256`-Datei, um ihn zu prüfen.
+Zu jedem Download gibt es eine `.sha256`-Datei, um ihn zu prüfen, und die Release-Notizen verlinken einen VirusTotal-Scan. `gh attestation verify <Datei> --repo TripleT3005/FlexPad` prüft, dass eine Datei vom Release-Workflow dieses Repos gebaut wurde.
 
 #### Installer-Parameter
 | Parameter | Wirkung |
@@ -350,7 +350,7 @@ cargo run --release
 
 `cargo test` führt die Unit-Tests aus; die CI prüft Formatierung, `clippy` und Tests unter Windows, Linux und macOS.
 
-Die Lizenzliste für Releases entsteht mit Python 3 (nur Standardbibliothek), z. B. mit `python ../.github/scripts/third_party_licenses.py --rust-std --output ../THIRD-PARTY-LICENSES.txt` in `flexpad-desktop`. Der Windows-Installer braucht diese Datei. `python -m unittest discover -s .github/scripts` testet das Skript.
+Die Lizenzliste für Releases entsteht mit [`third_party_licenses.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/third_party_licenses.py) (Python 3, nur Standardbibliothek), z. B. mit `python third_party_licenses.py --manifest-path flexpad-desktop/Cargo.toml --rust-std --output THIRD-PARTY-LICENSES.txt` im Wurzelordner des Repos. Der Windows-Installer braucht diese Datei.
 
 Ohne weitere Einstellung wird die App ohne Firmware gebaut, Firmware-Updates sind dann abgeschaltet. Um ein Firmware-Image einzubetten, `FLEXPAD_FIRMWARE_IMAGE` auf ein zusammengeführtes Image setzen (gebaut wie unter [Firmware](#firmware-3) mit `espflash save-image --chip esp32s3 --merge --skip-padding --flash-size 8mb --partition-table partitions.csv <elf> <image>`), z. B. `FLEXPAD_FIRMWARE_IMAGE=/pfad/zu/firmware.bin cargo build --release`. Der Release-Workflow macht das mit der Firmware, die im selben Lauf gebaut wird.
 
@@ -383,11 +383,11 @@ Nach dem Flashen **RESET** drücken (oder das Board kurz abziehen), damit die Fi
 #### Releases
 App und Firmware haben eigene Versionen: `flexpad-desktop/Cargo.toml` mit [flexpad-desktop/CHANGELOG.md](flexpad-desktop/CHANGELOG.md) und `flexpad-firmware/Cargo.toml` mit [flexpad-firmware/CHANGELOG.md](flexpad-firmware/CHANGELOG.md). Ein Test und der Release-Workflow prüfen, dass jede Version zum neuesten Abschnitt ihres Changelogs passt. Landet eine neue Version auf `main`, veröffentlicht der Release-Workflow sie: die App als `v<Version>` (als neuestes Release markiert), die Firmware als `firmware-v<Version>`; der Changelog-Abschnitt wird zu den Release-Notizen. Die App enthält immer die aktuelle Firmware, eine neue Firmware-Version braucht also auch eine neue App-Version, sonst schlägt das Release fehl; eine neue App-Version allein braucht kein Firmware-Release. Änderungen ohne neue Version stehen unter `[Unreleased]`; ein Release schlägt fehl, solange dieser Abschnitt noch Einträge hat. Versionen `0.x` und Versionen mit Zusatz wie `1.1.0-beta.1` erscheinen als Vorabversion. Ob App und Firmware zusammenpassen, entscheidet die Protokollversion in `GET_DEVICE_INFO` (siehe [docs/protocol.md](docs/protocol.md)), nicht gleiche Versionsnummern.
 
-Dependabot-Updates von Komponenten, die in der App oder der Firmware stecken, kommen nicht einzeln in die Changelogs, sondern gesammelt in den Abschnitt der nächsten Version von App bzw. Firmware, auf Englisch und Deutsch, z. B. `Fremdkomponenten aktualisiert: tokio 1.54.1.` `python .github/scripts/dependency_updates.py --manifest-path flexpad-desktop/Cargo.toml` listet sie für die App seit ihrem letzten Release auf und schlägt den Eintrag vor; für die Firmware mit `--manifest-path flexpad-firmware/Cargo.toml --tag-pattern firmware-v*`. Der Release-Workflow schlägt fehl, wenn eines davon im Abschnitt der neuen Version fehlt.
+Dependabot-Updates von Komponenten, die in der App oder der Firmware stecken, kommen nicht einzeln in die Changelogs, sondern gesammelt in den Abschnitt der nächsten Version von App bzw. Firmware, auf Englisch und Deutsch, z. B. `Fremdkomponenten aktualisiert: tokio 1.54.1.` [`dependency_updates.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/dependency_updates.py) mit `--manifest-path flexpad-desktop/Cargo.toml --changelog flexpad-desktop/CHANGELOG.md` listet sie für die App seit ihrem letzten Release auf und schlägt den Eintrag vor; für die Firmware mit `--manifest-path flexpad-firmware/Cargo.toml --changelog flexpad-firmware/CHANGELOG.md --tag-pattern firmware-v*`. Der Release-Workflow schlägt fehl, wenn eines davon im Abschnitt der neuen Version fehlt.
 
 <!-- /web:skip -->
 
 ### Lizenz
 [MIT](LICENSE)
 
-Release-Pakete, Installer und Linux-Pakete enthalten `THIRD-PARTY-LICENSES.txt` mit den Lizenzen aller Fremdkomponenten, die in der App und ihrer eingebetteten Firmware stecken; jedes Firmware-Release hat eine eigene `FlexPad-firmware-<Version>-third-party-licenses.txt`. Die CI schlägt fehl, wenn eine Abhängigkeit eine Lizenz verwendet, die nicht auf der Liste erlaubter Lizenzen in [`.github/scripts/third_party_licenses.py`](.github/scripts/third_party_licenses.py) steht.
+Release-Pakete, Installer und Linux-Pakete enthalten `THIRD-PARTY-LICENSES.txt` mit den Lizenzen aller Fremdkomponenten, die in der App und ihrer eingebetteten Firmware stecken; jedes Firmware-Release hat eine eigene `FlexPad-firmware-<Version>-third-party-licenses.txt`. Die CI schlägt fehl, wenn eine Abhängigkeit eine Lizenz verwendet, die nicht auf der Liste erlaubter Lizenzen in [`third_party_licenses.py`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/third_party_licenses.py) steht.

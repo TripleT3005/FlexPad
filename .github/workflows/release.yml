@@ -6,7 +6,6 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
-      - .github/scripts/**
       - assets/icons/**
       - installer/**
       - flexpad-desktop/Cargo.toml
@@ -30,101 +29,66 @@ jobs:
     permissions:
       contents: read
     outputs:
-      app_version: ${{ steps.version.outputs.app_version }}
-      firmware_version: ${{ steps.version.outputs.firmware_version }}
-      app_release: ${{ steps.check.outputs.app_release }}
-      firmware_release: ${{ steps.check.outputs.firmware_release }}
+      app_version: ${{ steps.app.outputs.version }}
+      app_tag: ${{ steps.app.outputs.tag }}
+      app_release: ${{ steps.app.outputs.exists == 'false' }}
+      firmware_version: ${{ steps.firmware.outputs.version }}
+      firmware_tag: ${{ steps.firmware.outputs.tag }}
+      firmware_release: ${{ steps.firmware.outputs.exists == 'false' }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Read versions
-        id: version
-        run: |
-          read_version() {
-            sed -n 's/^version = "\(.*\)"$/\1/p' "$1" | head -n 1
-          }
-          newest_section() {
-            sed -n 's/^## \[\([^]]*\)\].*/\1/p' "$1" | grep -vx Unreleased | head -n 1
-          }
-          for component in desktop firmware; do
-            version=$(read_version "flexpad-$component/Cargo.toml")
-            if [ -z "$version" ]; then
-              echo "::error::flexpad-$component/Cargo.toml has no package version"
-              exit 1
-            fi
-            section=$(newest_section "flexpad-$component/CHANGELOG.md")
-            if [ "$section" != "$version" ]; then
-              echo "::error::The newest section of flexpad-$component/CHANGELOG.md is '$section', but flexpad-$component/Cargo.toml has $version"
-              exit 1
-            fi
-            case "$component" in
-              desktop) echo "app_version=$version" >> "$GITHUB_OUTPUT" ;;
-              firmware) echo "firmware_version=$version" >> "$GITHUB_OUTPUT" ;;
-            esac
-          done
+      - name: Read app version and check changelog
+        id: app
+        uses: TripleT3005/TripleT3005/actions/release-version@main
+        with:
+          manifest-path: flexpad-desktop/Cargo.toml
+          changelog: flexpad-desktop/CHANGELOG.md
 
-      - name: Check for existing releases
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          APP_VERSION: ${{ steps.version.outputs.app_version }}
-          FIRMWARE_VERSION: ${{ steps.version.outputs.firmware_version }}
-        run: |
-          is_new() {
-            ! gh release view "$1" --repo "${{ github.repository }}" > /dev/null 2>&1
-          }
-          unreleased_is_empty() {
-            ! awk '/^## \[Unreleased\]/ { found = 1; next } /^## \[/ { found = 0 } found && NF' "$1" | grep -q .
-          }
-          app_release=false
-          firmware_release=false
-          if is_new "v$APP_VERSION"; then
-            app_release=true
-            if ! unreleased_is_empty flexpad-desktop/CHANGELOG.md; then
-              echo "::error::flexpad-desktop/CHANGELOG.md still has entries under [Unreleased]; move them into the section for $APP_VERSION"
-              exit 1
-            fi
-          fi
-          if is_new "firmware-v$FIRMWARE_VERSION"; then
-            firmware_release=true
-            if ! unreleased_is_empty flexpad-firmware/CHANGELOG.md; then
-              echo "::error::flexpad-firmware/CHANGELOG.md still has entries under [Unreleased]; move them into the section for $FIRMWARE_VERSION"
-              exit 1
-            fi
-            if [ "$app_release" = false ]; then
-              echo "::error::Firmware $FIRMWARE_VERSION is new, but app $APP_VERSION is already released; raise the app version so the app ships the new firmware"
-              exit 1
-            fi
-          fi
-          echo "app_release=$app_release" >> "$GITHUB_OUTPUT"
-          echo "firmware_release=$firmware_release" >> "$GITHUB_OUTPUT"
+      - name: Read firmware version and check changelog
+        id: firmware
+        uses: TripleT3005/TripleT3005/actions/release-version@main
+        with:
+          manifest-path: flexpad-firmware/Cargo.toml
+          changelog: flexpad-firmware/CHANGELOG.md
+          tag-prefix: firmware-v
 
-      - name: Check dependency updates in changelogs
-        if: steps.check.outputs.app_release == 'true' || steps.check.outputs.firmware_release == 'true'
+      - name: Check that a new firmware comes with a new app
+        if: steps.firmware.outputs.exists == 'false' && steps.app.outputs.exists == 'true'
         env:
-          APP_RELEASE: ${{ steps.check.outputs.app_release }}
-          FIRMWARE_RELEASE: ${{ steps.check.outputs.firmware_release }}
-          APP_VERSION: ${{ steps.version.outputs.app_version }}
-          FIRMWARE_VERSION: ${{ steps.version.outputs.firmware_version }}
+          APP_VERSION: ${{ steps.app.outputs.version }}
+          FIRMWARE_VERSION: ${{ steps.firmware.outputs.version }}
         run: |
-          rustup toolchain install stable --profile minimal && rustup default stable
-          failed=false
-          if [ "$APP_RELEASE" = true ] && ! python3 .github/scripts/dependency_updates.py \
-            --manifest-path flexpad-desktop/Cargo.toml --changelog flexpad-desktop/CHANGELOG.md --check "$APP_VERSION" \
-            --platform x86_64-pc-windows-msvc --platform x86_64-unknown-linux-gnu --platform aarch64-apple-darwin; then
-            echo "::error::flexpad-desktop/CHANGELOG.md does not mention every Dependabot update since the last app release; add them to the section for $APP_VERSION"
-            failed=true
-          fi
-          if [ "$FIRMWARE_RELEASE" = true ] && ! python3 .github/scripts/dependency_updates.py \
-            --manifest-path flexpad-firmware/Cargo.toml --changelog flexpad-firmware/CHANGELOG.md \
-            --tag-pattern 'firmware-v*' --check "$FIRMWARE_VERSION"; then
-            echo "::error::flexpad-firmware/CHANGELOG.md does not mention every Dependabot update since the last firmware release; add them to the section for $FIRMWARE_VERSION"
-            failed=true
-          fi
-          [ "$failed" = false ]
+          echo "::error::Firmware $FIRMWARE_VERSION is new, but app $APP_VERSION is already released; raise the app version so the app ships the new firmware"
+          exit 1
+
+      - name: Install Rust
+        if: steps.app.outputs.exists == 'false' || steps.firmware.outputs.exists == 'false'
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Check dependency updates in the app changelog
+        if: steps.app.outputs.exists == 'false'
+        uses: TripleT3005/TripleT3005/actions/dependency-updates@main
+        with:
+          version: ${{ steps.app.outputs.version }}
+          manifest-path: flexpad-desktop/Cargo.toml
+          changelog: flexpad-desktop/CHANGELOG.md
+          platforms: |
+            x86_64-pc-windows-msvc
+            x86_64-unknown-linux-gnu
+            aarch64-apple-darwin
+
+      - name: Check dependency updates in the firmware changelog
+        if: steps.firmware.outputs.exists == 'false'
+        uses: TripleT3005/TripleT3005/actions/dependency-updates@main
+        with:
+          version: ${{ steps.firmware.outputs.version }}
+          manifest-path: flexpad-firmware/Cargo.toml
+          changelog: flexpad-firmware/CHANGELOG.md
+          tag-pattern: firmware-v*
 
   firmware:
     needs: version
@@ -135,6 +99,7 @@ jobs:
       contents: read
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ needs.version.outputs.firmware_version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -158,35 +123,31 @@ jobs:
           command -v espup || cargo install espup --locked
           command -v espflash || cargo install espflash --locked
           espup install --targets esp32s3 --export-file "$HOME/export-esp.sh"
+          # The shared license action runs in the repository root, where flexpad-firmware/rust-toolchain.toml does not apply.
+          echo "RUSTUP_TOOLCHAIN=esp" >> "$GITHUB_ENV"
 
       - name: Build firmware image
         working-directory: flexpad-firmware
-        env:
-          VERSION: ${{ needs.version.outputs.firmware_version }}
         run: |
           . "$HOME/export-esp.sh"
           cargo build --release --locked
           mkdir -p ../dist
-          image="FlexPad-firmware-$VERSION-esp32s3.bin"
+          image="../dist/FlexPad-firmware-$VERSION-esp32s3.bin"
           espflash save-image --chip esp32s3 --merge --skip-padding --flash-size 8mb \
             --partition-table partitions.csv \
-            target/xtensa-esp32s3-none-elf/release/flexpad-firmware "../dist/$image"
-          cd ../dist
+            target/xtensa-esp32s3-none-elf/release/flexpad-firmware "$image"
+          # 0xE9 starts every ESP image; the merged image must end before the flexpad partition at 0x410000.
           test "$(head -c 1 "$image" | od -An -tx1 | tr -d ' ')" = "e9"
           test "$(wc -c < "$image")" -le $((0x410000))
-          sha256sum "$image" > "$image.sha256"
 
       - name: Collect firmware third-party licenses
-        working-directory: flexpad-firmware
-        env:
-          VERSION: ${{ needs.version.outputs.firmware_version }}
-        run: |
-          . "$HOME/export-esp.sh"
-          licenses="FlexPad-firmware-$VERSION-third-party-licenses.txt"
-          python3 ../.github/scripts/third_party_licenses.py --title "FlexPad firmware $VERSION" \
-            --rust-std --platform xtensa-esp32s3-none-elf --output "../dist/$licenses"
-          cd ../dist
-          sha256sum "$licenses" > "$licenses.sha256"
+        uses: TripleT3005/TripleT3005/actions/third-party-licenses@main
+        with:
+          manifest-path: flexpad-firmware/Cargo.toml
+          title: FlexPad firmware ${{ env.VERSION }}
+          platforms: xtensa-esp32s3-none-elf
+          rust-std: "true"
+          output: dist/FlexPad-firmware-${{ env.VERSION }}-third-party-licenses.txt
 
       - uses: actions/upload-artifact@v7
         with:
@@ -194,7 +155,6 @@ jobs:
           path: |
             dist/*.bin
             dist/*.txt
-            dist/*.sha256
           if-no-files-found: error
 
   build:
@@ -210,30 +170,52 @@ jobs:
             binary: flexpad.exe
             packaged: FlexPad.exe
             target: x86_64-pc-windows-msvc
+            container: ""
           - os: ubuntu-latest
             platform: linux-x64
             suffix: ""
             binary: flexpad
             packaged: flexpad
             target: x86_64-unknown-linux-gnu
+            container: ubuntu:22.04
           - os: macos-latest
             platform: macos-arm64
             suffix: ""
             binary: flexpad
             packaged: FlexPad
             target: aarch64-apple-darwin
+            container: ""
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
+    container: ${{ matrix.container }}
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.app_version }}
+      FIRMWARE_VERSION: ${{ needs.version.outputs.firmware_version }}
+      GLIBC_MAX: "2.35"
     steps:
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git build-essential binutils pkg-config \
+            libudev-dev dpkg-dev desktop-file-utils rpm cpio python3
+
+      - name: Install rustup
+        if: runner.os == 'Linux'
+        run: |
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
 
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable
@@ -245,9 +227,6 @@ jobs:
 
       - name: Build app
         working-directory: flexpad-desktop
-        shell: bash
-        env:
-          FIRMWARE_VERSION: ${{ needs.version.outputs.firmware_version }}
         run: |
           image="$GITHUB_WORKSPACE/firmware/FlexPad-firmware-$FIRMWARE_VERSION-esp32s3.bin"
           test -f "$image"
@@ -257,42 +236,36 @@ jobs:
           fi
 
       - name: Collect third-party licenses
-        working-directory: flexpad-desktop
-        shell: bash
-        env:
-          VERSION: ${{ needs.version.outputs.app_version }}
-          FIRMWARE_VERSION: ${{ needs.version.outputs.firmware_version }}
-        run: |
-          python=python3
-          command -v python3 > /dev/null || python=python
-          "$python" ../.github/scripts/third_party_licenses.py --title "FlexPad $VERSION" \
-            --rust-std --platform "${{ matrix.target }}" \
-            --source-note "serialport=used unmodified; the source code is available at the source link" \
-            --append "$GITHUB_WORKSPACE/firmware/FlexPad-firmware-$FIRMWARE_VERSION-third-party-licenses.txt" \
-            --output ../THIRD-PARTY-LICENSES.txt
+        uses: TripleT3005/TripleT3005/actions/third-party-licenses@main
+        with:
+          manifest-path: flexpad-desktop/Cargo.toml
+          title: FlexPad ${{ env.VERSION }}
+          platforms: ${{ matrix.target }}
+          rust-std: "true"
+          source-notes: serialport=used unmodified; the source code is available at the source link
+          append: firmware/FlexPad-firmware-${{ env.FIRMWARE_VERSION }}-third-party-licenses.txt
+          output: THIRD-PARTY-LICENSES.txt
 
       - name: Package
         if: runner.os != 'macOS'
-        shell: bash
         run: |
-          name="FlexPad-${{ needs.version.outputs.app_version }}-${{ matrix.platform }}${{ matrix.suffix }}"
+          name="FlexPad-$VERSION-${{ matrix.platform }}${{ matrix.suffix }}"
           mkdir -p "dist/$name"
           cp "flexpad-desktop/target/release/${{ matrix.binary }}" "dist/$name/${{ matrix.packaged }}"
           cp LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md "dist/$name/"
           cd dist
-          case "${{ runner.os }}" in
-            Windows) 7z a -tzip -bso0 "$name.zip" "$name" && archive="$name.zip" ;;
-            *) tar -czf "$name.tar.gz" "$name" && archive="$name.tar.gz" ;;
-          esac
-          sha256sum "$archive" > "$archive.sha256"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a -tzip -bso0 "$name.zip" "$name"
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+          rm -r "$name"
 
-      - name: Package Linux packages
+      - name: Stage Linux package files
         if: runner.os == 'Linux'
-        env:
-          VERSION: ${{ needs.version.outputs.app_version }}
         run: |
-          package_version="${VERSION//-/\~}"
-          stage="$RUNNER_TEMP/package/root"
+          stage=target/linux-package/root
+          rm -rf "$stage"
           mkdir -p "$stage/usr/bin" "$stage/usr/share/applications" "$stage/usr/share/doc/flexpad"
           install -m 755 flexpad-desktop/target/release/flexpad "$stage/usr/bin/flexpad"
           install -m 644 installer/linux/flexpad.desktop "$stage/usr/share/applications/flexpad.desktop"
@@ -300,47 +273,48 @@ jobs:
             install -D -m 644 "assets/icons/icon-$size.png" "$stage/usr/share/icons/hicolor/${size}x${size}/apps/flexpad.png"
           done
           install -D -m 644 assets/icons/icon.svg "$stage/usr/share/icons/hicolor/scalable/apps/flexpad.svg"
-          install -m 644 LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md installer/linux/copyright "$stage/usr/share/doc/flexpad/"
+          install -m 644 LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md installer/linux/copyright \
+            "$stage/usr/share/doc/flexpad/"
+          desktop-file-validate "$stage/usr/share/applications/flexpad.desktop"
 
-          deb="dist/flexpad_${package_version}_amd64.deb"
-          deb_root="$RUNNER_TEMP/package/deb"
-          mkdir -p "$deb_root/DEBIAN"
-          cp -R "$stage/." "$deb_root/"
-          size=$(du -sk "$deb_root" | cut -f 1)
-          sed -e "s/APP_VERSION/$package_version/" -e "s/INSTALLED_SIZE/$size/" installer/linux/control > "$deb_root/DEBIAN/control"
-          dpkg-deb --root-owner-group --build "$deb_root" "$deb"
-
-          sudo apt-get install -y --no-install-recommends rpm > /dev/null
-          rpm_top="$RUNNER_TEMP/package/rpmbuild"
-          sed "s/APP_VERSION/$package_version/" installer/linux/flexpad.spec > "$RUNNER_TEMP/package/flexpad.spec"
-          rpmbuild -bb --quiet --define "_topdir $rpm_top" --define "_sourcedir $RUNNER_TEMP/package" "$RUNNER_TEMP/package/flexpad.spec"
-          cp "$rpm_top"/RPMS/x86_64/*.rpm dist/
-
-          cd dist
-          for package in *.deb *.rpm; do
-            sha256sum "$package" > "$package.sha256"
-          done
+      - name: Package Linux packages
+        id: linux-packages
+        if: runner.os == 'Linux'
+        uses: TripleT3005/TripleT3005/actions/linux-packages@main
+        with:
+          name: flexpad
+          version: ${{ env.VERSION }}
+          stage: target/linux-package/root
+          control: installer/linux/control
+          spec: installer/linux/flexpad.spec
+          linked-binaries: usr/bin/flexpad
+          glibc-max: ${{ env.GLIBC_MAX }}
+          check-files: flexpad-desktop/target/release/flexpad
 
       - name: Check Linux packages
         if: runner.os == 'Linux'
+        env:
+          DEB: ${{ steps.linux-packages.outputs.deb }}
+          RPM: ${{ steps.linux-packages.outputs.rpm }}
         run: |
-          dpkg-deb --info dist/*.deb
-          rpm -qpi dist/*.rpm
-          rpm -qpR dist/*.rpm | grep -q 'libudev.so.1'
-          rpm -qlp dist/*.rpm | grep -q '^/usr/share/icons/hicolor/256x256/apps/flexpad.png$'
-          sudo apt-get install -y ./dist/*.deb
+          dpkg-deb --info "$DEB"
+          rpm -qpi "$RPM"
+          rpm -qpR "$RPM" | grep -q 'libudev.so.1'
+          rpm -qlp "$RPM" | grep -q '^/usr/share/icons/hicolor/256x256/apps/flexpad.png$'
+          # The Ubuntu container image leaves out /usr/share/doc while this filter exists.
+          rm -f /etc/dpkg/dpkg.cfg.d/excludes
+          apt-get install -y "./$DEB"
           test -x /usr/bin/flexpad
-          test -f /usr/share/applications/flexpad.desktop
-          desktop-file-validate /usr/share/applications/flexpad.desktop || true
+          test -s /usr/share/applications/flexpad.desktop
+          test -s /usr/share/doc/flexpad/THIRD-PARTY-LICENSES.txt
           if ldd /usr/bin/flexpad | grep 'not found'; then
             echo "::error::The installed app has missing libraries"
             exit 1
           fi
+          apt-get purge -y flexpad
 
       - name: Package macOS app
         if: runner.os == 'macOS'
-        env:
-          VERSION: ${{ needs.version.outputs.app_version }}
         run: |
           name="FlexPad-$VERSION-${{ matrix.platform }}"
           app="dist/$name/FlexPad.app"
@@ -359,25 +333,17 @@ jobs:
           cp LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md "dist/$name/"
           ln -s /Applications "dist/$name/Applications"
           hdiutil create -volname FlexPad -srcfolder "dist/$name" -ov -format UDZO "dist/$name.dmg"
-          cd dist
-          shasum -a 256 "$name.dmg" > "$name.dmg.sha256"
+          rm -r "dist/$name"
 
       - name: Build installer
         if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          VERSION: ${{ needs.version.outputs.app_version }}
-        run: |
-          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $compiler)) {
-            choco install innosetup --no-progress -y
-          }
-          & $compiler /Qp "/DAppVersion=$env:VERSION" installer\FlexPad.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Set-Location dist
-          $setup = "FlexPad-$env:VERSION-windows-x64-setup.exe"
-          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash *$setup" | Out-File -Encoding ascii -NoNewline "$setup.sha256"
+        uses: TripleT3005/TripleT3005/actions/inno-setup@main
+        with:
+          script: installer/FlexPad.iss
+          version: ${{ env.VERSION }}
+          check-files: |
+            dist/FlexPad-${{ env.VERSION }}-windows-x64-setup.exe
+            flexpad-desktop/target/release/flexpad.exe
 
       - uses: actions/upload-artifact@v7
         with:
@@ -389,23 +355,22 @@ jobs:
             dist/*.dmg
             dist/*.deb
             dist/*.rpm
-            dist/*.sha256
           if-no-files-found: error
 
   release-firmware:
     needs: [version, firmware]
-    if: github.event_name != 'pull_request' && needs.version.outputs.firmware_release == 'true'
+    if: needs.version.outputs.firmware_release == 'true' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          sparse-checkout: |
-            .github/scripts
-            flexpad-firmware/CHANGELOG.md
+          sparse-checkout: flexpad-firmware/CHANGELOG.md
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
@@ -413,33 +378,38 @@ jobs:
           name: firmware
           path: dist
 
-      - name: Create firmware release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VT_API_KEY: ${{ secrets.VT_API_KEY }}
-          VERSION: ${{ needs.version.outputs.firmware_version }}
-        run: |
-          bash .github/scripts/publish-release.sh "firmware-v$VERSION" "FlexPad firmware $VERSION" "$VERSION" \
-            flexpad-firmware/CHANGELOG.md false dist/*
+      - name: Publish firmware release
+        uses: TripleT3005/TripleT3005/actions/publish-release@main
+        with:
+          version: ${{ needs.version.outputs.firmware_version }}
+          tag: ${{ needs.version.outputs.firmware_tag }}
+          title: FlexPad firmware ${{ needs.version.outputs.firmware_version }}
+          changelog: flexpad-firmware/CHANGELOG.md
+          latest: "false"
+          files: |
+            dist/*.bin
+            dist/*.txt
+          vt-api-key: ${{ secrets.VT_API_KEY }}
+          dry-run: ${{ github.event_name == 'pull_request' }}
 
   release-app:
     needs: [version, build, release-firmware]
     if: >-
-      !cancelled() && github.event_name != 'pull_request'
-      && needs.version.outputs.app_release == 'true'
+      !cancelled()
+      && (needs.version.outputs.app_release == 'true' || github.event_name == 'pull_request')
       && needs.build.result == 'success'
       && contains(fromJSON('["success", "skipped"]'), needs.release-firmware.result)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          sparse-checkout: |
-            .github/scripts
-            flexpad-desktop/CHANGELOG.md
+          sparse-checkout: flexpad-desktop/CHANGELOG.md
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
@@ -448,16 +418,26 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Create app release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VT_API_KEY: ${{ secrets.VT_API_KEY }}
-          VERSION: ${{ needs.version.outputs.app_version }}
-          FIRMWARE_VERSION: ${{ needs.version.outputs.firmware_version }}
-        run: |
-          export EXTRA_NOTES="Includes firmware $FIRMWARE_VERSION ([firmware-v$FIRMWARE_VERSION](https://github.com/${{ github.repository }}/releases/tag/firmware-v$FIRMWARE_VERSION)). · Enthält Firmware $FIRMWARE_VERSION."
-          bash .github/scripts/publish-release.sh "v$VERSION" "FlexPad $VERSION" "$VERSION" \
-            flexpad-desktop/CHANGELOG.md true dist/*
+      - name: Publish app release
+        uses: TripleT3005/TripleT3005/actions/publish-release@main
+        with:
+          version: ${{ needs.version.outputs.app_version }}
+          tag: ${{ needs.version.outputs.app_tag }}
+          title: FlexPad ${{ needs.version.outputs.app_version }}
+          changelog: flexpad-desktop/CHANGELOG.md
+          extra-notes: >-
+            Includes firmware ${{ needs.version.outputs.firmware_version }}
+            ([${{ needs.version.outputs.firmware_tag }}](${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.version.outputs.firmware_tag }})).
+            · Enthält Firmware ${{ needs.version.outputs.firmware_version }}.
+          files: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.exe
+            dist/*.dmg
+            dist/*.deb
+            dist/*.rpm
+          vt-api-key: ${{ secrets.VT_API_KEY }}
+          dry-run: ${{ github.event_name == 'pull_request' }}
 
   discord-firmware:
     needs: [version, release-firmware]
@@ -468,7 +448,7 @@ jobs:
     with:
       title: FlexPad Firmware ${{ needs.version.outputs.firmware_version }}
       version: ${{ needs.version.outputs.firmware_version }}
-      tag: firmware-v${{ needs.version.outputs.firmware_version }}
+      tag: ${{ needs.version.outputs.firmware_tag }}
       changelog: flexpad-firmware/CHANGELOG.md
       page: flexpad
     secrets:
@@ -483,7 +463,7 @@ jobs:
     with:
       title: FlexPad ${{ needs.version.outputs.app_version }}
       version: ${{ needs.version.outputs.app_version }}
-      tag: v${{ needs.version.outputs.app_version }}
+      tag: ${{ needs.version.outputs.app_tag }}
       changelog: flexpad-desktop/CHANGELOG.md
       page: flexpad
     secrets:
