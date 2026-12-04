@@ -5,6 +5,7 @@ pub const SLOT_COUNT: u32 = 2;
 pub const PARTITION_SIZE: u32 = SLOT_SIZE * SLOT_COUNT;
 pub const HEADER_SIZE: usize = 16;
 const MAGIC: [u8; 4] = *b"FPC1";
+// The flash driver writes whole 32-bit words only.
 const WORD_SIZE: usize = 4;
 const CHUNK_SIZE: usize = 256;
 
