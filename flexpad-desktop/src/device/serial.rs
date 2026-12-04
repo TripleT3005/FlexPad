@@ -6,10 +6,13 @@ use crate::{i18n, texts};
 
 // Constants
 
+// FlexPad uses Espressif's USB vendor ID; the serial number prefix tells it apart from other
+// ESP32 boards.
 const ESPRESSIF_VID: u16 = 0x303A;
 const SERIAL_PREFIX: &str = "FlexPad-";
 const PORT_SETTLE_MS: u64 = 100;
 pub const PROTOCOL_VERSION: u32 = 1;
+// Firmware from before the protocol field answers without it and speaks version 1.
 const LEGACY_PROTOCOL_VERSION: u32 = 1;
 
 // Types

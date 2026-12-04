@@ -79,6 +79,7 @@ pub fn pick(request: &DialogRequest, owner: Option<u64>) -> DialogResult {
         OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT, OFN_PATHMUSTEXIST, OPENFILENAMEW,
     };
 
+    // Longest path Windows accepts with the \\?\ prefix, including the terminating null.
     const MAX_PATH_CHARS: usize = 32_768;
 
     let filter = windows_filter(&request.filter_name);

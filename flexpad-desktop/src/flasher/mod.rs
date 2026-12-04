@@ -22,12 +22,16 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(3);
 const SYNC_TIMEOUT: Duration = Duration::from_millis(200);
 const SYNC_ATTEMPTS: usize = 10;
 const SYNC_DRAIN: Duration = Duration::from_millis(100);
+// esptool allows the same time; erasing large regions blocks the ROM for that long.
 const ERASE_TIMEOUT_PER_MEGABYTE: Duration = Duration::from_secs(30);
 const PORT_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const OPEN_TIMEOUT: Duration = Duration::from_secs(3);
 const DOWNLOAD_PORT_TIMEOUT: Duration = Duration::from_secs(10);
 const RESTART_TIMEOUT: Duration = Duration::from_secs(10);
 
+// ESP32-S3 registers (Technical Reference Manual). Over the native USB port the control lines
+// cannot reset the chip into the new firmware, so the flasher restarts it with the RTC watchdog,
+// using the same register values as esptool.
 const RTC_CNTL_OPTION1_REG: u32 = 0x6000_812C;
 const RTC_CNTL_FORCE_DOWNLOAD_BOOT: u32 = 1;
 const RTC_CNTL_WDTCONFIG0_REG: u32 = 0x6000_8098;

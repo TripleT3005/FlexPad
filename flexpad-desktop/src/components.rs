@@ -464,7 +464,7 @@ fn validate_parameters(component: &Component, kind: &Kind) -> Result<(), String>
 mod tests {
     use super::*;
 
-    const FIRMWARE_CONFIG: &str = include_str!("../../flexpad-firmware/src/config.rs");
+    const FIRMWARE_CONFIG: &str = include_str!("../../flexpad-firmware/src/config/parse.rs");
     const FIRMWARE_BUTTONS: &str = include_str!("../../flexpad-firmware/src/buttons.rs");
     const FIRMWARE_PRESS: &str = include_str!("../../flexpad-firmware/src/press.rs");
     const ENGLISH: &str = include_str!("../lang/en.lang");
