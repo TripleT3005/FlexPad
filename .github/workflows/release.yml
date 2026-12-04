@@ -273,13 +273,11 @@ jobs:
           esac
           sha256sum "$archive" > "$archive.sha256"
 
-      - name: Package Linux packages
+      - name: Stage Linux package files
         if: runner.os == 'Linux'
-        env:
-          VERSION: ${{ needs.version.outputs.app_version }}
         run: |
-          package_version="${VERSION//-/\~}"
-          stage="$RUNNER_TEMP/package/root"
+          stage=flexpad-desktop/target/linux-package/root
+          rm -rf "$stage"
           mkdir -p "$stage/usr/bin" "$stage/usr/share/applications" "$stage/usr/share/doc/flexpad"
           install -m 755 flexpad-desktop/target/release/flexpad "$stage/usr/bin/flexpad"
           install -m 644 installer/linux/flexpad.desktop "$stage/usr/share/applications/flexpad.desktop"
@@ -289,21 +287,21 @@ jobs:
           install -D -m 644 assets/icons/icon.svg "$stage/usr/share/icons/hicolor/scalable/apps/flexpad.svg"
           install -m 644 LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md installer/linux/copyright "$stage/usr/share/doc/flexpad/"
 
-          deb="dist/flexpad_${package_version}_amd64.deb"
-          deb_root="$RUNNER_TEMP/package/deb"
-          mkdir -p "$deb_root/DEBIAN"
-          cp -R "$stage/." "$deb_root/"
-          size=$(du -sk "$deb_root" | cut -f 1)
-          sed -e "s/APP_VERSION/$package_version/" -e "s/INSTALLED_SIZE/$size/" installer/linux/control > "$deb_root/DEBIAN/control"
-          dpkg-deb --root-owner-group --build "$deb_root" "$deb"
+      - name: Package Linux packages
+        id: linux-packages
+        if: runner.os == 'Linux'
+        uses: TripleT3005/TripleT3005/actions/linux-packages@main
+        with:
+          name: flexpad
+          version: ${{ needs.version.outputs.app_version }}
+          stage: flexpad-desktop/target/linux-package/root
+          control: installer/linux/control
+          spec: installer/linux/flexpad.spec
 
-          sudo apt-get install -y --no-install-recommends rpm > /dev/null
-          rpm_top="$RUNNER_TEMP/package/rpmbuild"
-          sed "s/APP_VERSION/$package_version/" installer/linux/flexpad.spec > "$RUNNER_TEMP/package/flexpad.spec"
-          rpmbuild -bb --quiet --define "_topdir $rpm_top" --define "_sourcedir $RUNNER_TEMP/package" "$RUNNER_TEMP/package/flexpad.spec"
-          cp "$rpm_top"/RPMS/x86_64/*.rpm dist/
-
-          cd dist
+      - name: Hash Linux packages
+        if: runner.os == 'Linux'
+        working-directory: dist
+        run: |
           for package in *.deb *.rpm; do
             sha256sum "$package" > "$package.sha256"
           done
