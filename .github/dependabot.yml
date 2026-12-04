@@ -1,14 +1,28 @@
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: "weekly"
   - package-ecosystem: cargo
     directory: /flexpad-desktop
     schedule:
-      interval: "weekly"
+      interval: weekly
+    groups:
+      cargo-desktop:
+        patterns:
+          - "*"
+
   - package-ecosystem: cargo
     directory: /flexpad-firmware
     schedule:
-      interval: "weekly"
+      interval: weekly
+    groups:
+      cargo-firmware:
+        patterns:
+          - "*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
