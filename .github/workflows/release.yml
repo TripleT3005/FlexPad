@@ -225,6 +225,13 @@ jobs:
           name: firmware
           path: firmware
 
+      - name: Read repository address
+        run: |
+          python=python3
+          command -v python3 > /dev/null || python=python
+          address=$(cargo metadata --manifest-path flexpad-desktop/Cargo.toml --no-deps --format-version 1 --locked | "$python" -c "import json, sys; print(json.load(sys.stdin)['packages'][0]['repository'])")
+          echo "REPOSITORY_URL=$address" >> "$GITHUB_ENV"
+
       - name: Build app
         working-directory: flexpad-desktop
         run: |
@@ -273,8 +280,9 @@ jobs:
             install -D -m 644 "assets/icons/icon-$size.png" "$stage/usr/share/icons/hicolor/${size}x${size}/apps/flexpad.png"
           done
           install -D -m 644 assets/icons/icon.svg "$stage/usr/share/icons/hicolor/scalable/apps/flexpad.svg"
-          install -m 644 LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md installer/linux/copyright \
-            "$stage/usr/share/doc/flexpad/"
+          install -m 644 LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md "$stage/usr/share/doc/flexpad/"
+          sed "s|APP_URL|$REPOSITORY_URL|" installer/linux/copyright > "$stage/usr/share/doc/flexpad/copyright"
+          chmod 644 "$stage/usr/share/doc/flexpad/copyright"
           desktop-file-validate "$stage/usr/share/applications/flexpad.desktop"
 
       - name: Package Linux packages
@@ -287,6 +295,7 @@ jobs:
           stage: target/linux-package/root
           control: installer/linux/control
           spec: installer/linux/flexpad.spec
+          replacements: APP_URL=${{ env.REPOSITORY_URL }}
           linked-binaries: usr/bin/flexpad
           glibc-max: ${{ env.GLIBC_MAX }}
           check-files: flexpad-desktop/target/release/flexpad
@@ -341,6 +350,7 @@ jobs:
         with:
           script: installer/FlexPad.iss
           version: ${{ env.VERSION }}
+          defines: AppUrl=${{ env.REPOSITORY_URL }}
           check-files: |
             dist/FlexPad-${{ env.VERSION }}-windows-x64-setup.exe
             flexpad-desktop/target/release/flexpad.exe

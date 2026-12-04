@@ -9,7 +9,9 @@
 #endif
 #define AppName "FlexPad"
 #define AppExe "FlexPad.exe"
-#define AppUrl "https://github.com/TripleT3005/FlexPad"
+#ifndef AppUrl
+  #error Pass the repository address from Cargo.toml with /DAppUrl=<address>
+#endif
 
 ; Setup
 [Setup]

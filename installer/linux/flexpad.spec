@@ -5,7 +5,7 @@ Version: APP_VERSION
 Release: 1
 Summary: Configurator for the FlexPad macro pad
 License: MIT
-URL: https://github.com/TripleT3005/FlexPad
+URL: APP_URL
 
 %description
 Desktop app to place buttons and rotary encoders of an ESP32-S3 based

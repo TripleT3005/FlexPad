@@ -1419,7 +1419,7 @@ mod tests {
     fn release() -> ReleaseInfo {
         ReleaseInfo {
             version: "0.3.0".to_string(),
-            url: "https://github.com/TripleT3005/FlexPad/releases/tag/v0.3.0".to_string(),
+            url: concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/tag/v0.3.0").to_string(),
         }
     }
 
