@@ -1,11 +1,12 @@
 use core::fmt::{self, Display};
 
-use crate::buttons::{DEFAULT_DEBOUNCE_MS, Edge};
-use crate::encoder::{DEFAULT_STEPS_PER_DETENT, Direction};
+use crate::buttons::Edge;
+use crate::encoder::Direction;
 use crate::json::JsonError;
-use crate::layouts::KeyboardLayout;
 use crate::macros::{self, MAX_MACRO_SIZE, MacroError, MacroWriter};
 use crate::press::{PressAction, PressMode};
+use flexpad_shared::components::limits::{DEFAULT_DEBOUNCE_MS, DEFAULT_STEPS_PER_DETENT};
+use flexpad_shared::layouts::KeyboardLayout;
 
 mod parse;
 #[cfg(test)]
@@ -16,9 +17,7 @@ use parse::{FunctionValue, Tile};
 
 // Constants
 
-pub const INPUT_PINS: [u8; 25] = [
-    1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 47, 48,
-];
+pub use flexpad_shared::components::INPUT_PINS;
 pub const MAX_CONFIG_SIZE: usize = 16 * 1024;
 pub const MACRO_STORAGE_SIZE: usize = 8 * 1024;
 pub const MAX_ENCODERS: usize = INPUT_PINS.len() / 2;

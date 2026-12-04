@@ -3,15 +3,8 @@ use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::keys::KeyboardLayout;
-
-#[allow(dead_code)]
-#[path = "../../flexpad-firmware/build/layouts.rs"]
-mod layout_files;
-
-pub use layout_files::LayoutFile;
-pub use layout_files::keys as firmware_keys;
-use layout_files::{Keystrokes, Stroke, parse, resolve};
+use flexpad_shared::layout_files::{self, Keystrokes, LayoutFile, Stroke, parse, resolve};
+use flexpad_shared::layouts::{KeyboardLayout, keystrokes};
 
 // Constants
 
@@ -146,7 +139,7 @@ fn every_file_is_compiled_in() {
             layout.code
         );
         for (character, strokes) in &layout.characters {
-            let typed = crate::keys::firmware_keystrokes(compiled, *character).unwrap();
+            let typed = keystrokes(compiled, *character).unwrap();
             assert_eq!(
                 (
                     typed.dead_key.map(|key| (key.modifiers, key.usage)),

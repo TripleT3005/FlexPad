@@ -1,5 +1,5 @@
-use crate::keys::Key;
-use crate::layouts::Stroke;
+use flexpad_shared::keys::Key;
+use flexpad_shared::layouts::Stroke;
 
 // Report descriptors
 

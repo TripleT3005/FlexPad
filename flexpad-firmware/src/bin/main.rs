@@ -37,22 +37,26 @@ use esp_hal::{
 };
 use esp_storage::{FlashStorage, FlashStorageError};
 use flexpad_firmware::{
-    buttons::{DEFAULT_DEBOUNCE_MS, Debouncer, Edge, POLL_INTERVAL_MS},
+    buttons::{Debouncer, Edge, POLL_INTERVAL_MS},
     config::{
         self, Bindings, ConfigError, INPUT_PINS, Layout, MAX_CONFIG_SIZE, MAX_ENCODERS, PinRole,
         Trigger,
     },
-    encoder::{DEFAULT_STEPS_PER_DETENT, Decoder, Direction},
+    encoder::{Decoder, Direction},
     hid::{MAX_REPORT_SIZE, REPORT_DESCRIPTOR},
-    layouts::KeyboardLayout,
     macros::MacroBuffer,
     player::{Output, Player},
     press::{PressAction, PressTimer},
     protocol::{
-        self, CONFIG_DATA_PREFIX, Command, DeviceInfo, EMPTY_CONFIG, LineReader, MAX_LINE_LENGTH,
-        PRODUCT_NAME, TextBuffer,
+        self, Command, DeviceInfo, EMPTY_CONFIG, LineReader, MAX_LINE_LENGTH, PRODUCT_NAME,
+        TextBuffer,
     },
     storage::{self, ConfigFlash, PARTITION_SIZE, StoredConfig},
+};
+use flexpad_shared::{
+    components::limits::{DEFAULT_DEBOUNCE_MS, DEFAULT_STEPS_PER_DETENT},
+    layouts::KeyboardLayout,
+    protocol::CONFIG_DATA_PREFIX,
 };
 use static_cell::{ConstStaticCell, StaticCell};
 

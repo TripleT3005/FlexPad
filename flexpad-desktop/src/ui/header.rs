@@ -1,5 +1,4 @@
 use crate::app::{DeviceTask, FlexPadApp, Message};
-use crate::device::PROTOCOL_VERSION;
 use crate::flasher::{self, FIRMWARE_VERSION, FlashStage};
 use crate::i18n::{format_text, text as tr};
 use crate::keys::KeyboardLayout;
@@ -263,7 +262,7 @@ fn outdated_firmware(app: &FlexPadApp) -> Option<&str> {
 fn needs_newer_app(app: &FlexPadApp) -> bool {
     app.connected_device
         .as_ref()
-        .is_some_and(|device| device.protocol_version > PROTOCOL_VERSION)
+        .is_some_and(|device| device.protocol_version > flexpad_shared::protocol::PROTOCOL_VERSION)
 }
 
 // Status bar

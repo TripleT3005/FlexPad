@@ -2,15 +2,16 @@ use super::{
     Bindings, ConfigError, EncoderSetup, MAX_CONFIG_SIZE, MAX_TILE_ENTRIES, PinRole,
     SUPPORTED_FORMAT, Trigger,
 };
-use crate::buttons::{DEFAULT_DEBOUNCE_MS, MAX_DEBOUNCE_MS};
-use crate::encoder::{DEFAULT_STEPS_PER_DETENT, Direction};
+use crate::encoder::Direction;
 use crate::json::{JsonStr, Parser, remember};
-use crate::layouts::KeyboardLayout;
-use crate::press::{
-    DEFAULT_LONG_PRESS_MS, DEFAULT_REPEAT_DELAY_MS, DEFAULT_REPEAT_INTERVAL_MS, MAX_LONG_PRESS_MS,
+use flexpad_shared::components::limits::{
+    DEFAULT_DEBOUNCE_MS, DEFAULT_LONG_PRESS_MS, DEFAULT_REPEAT_DELAY_MS,
+    DEFAULT_REPEAT_INTERVAL_MS, DEFAULT_STEPS_PER_DETENT, MAX_DEBOUNCE_MS, MAX_LONG_PRESS_MS,
     MAX_REPEAT_DELAY_MS, MAX_REPEAT_INTERVAL_MS, MIN_LONG_PRESS_MS, MIN_REPEAT_DELAY_MS,
-    MIN_REPEAT_INTERVAL_MS,
+    MIN_REPEAT_INTERVAL_MS, STEPS_PER_DETENT,
 };
+use flexpad_shared::components::{BUTTON, ENCODER, SWITCH, functions, parameters, pins};
+use flexpad_shared::layouts::KeyboardLayout;
 
 // Tiles
 
@@ -106,9 +107,9 @@ impl<'a> Tile<'a> {
     fn apply(&self, bindings: &mut Bindings) -> Result<(), ConfigError> {
         match self.kind {
             None => self.apply_legacy(bindings),
-            Some(kind) if kind.eq_str("button") => self.apply_button(bindings),
-            Some(kind) if kind.eq_str("encoder") => self.apply_encoder(bindings),
-            Some(kind) if kind.eq_str("switch") => self.apply_switch(bindings),
+            Some(kind) if kind.eq_str(BUTTON.id) => self.apply_button(bindings),
+            Some(kind) if kind.eq_str(ENCODER.id) => self.apply_encoder(bindings),
+            Some(kind) if kind.eq_str(SWITCH.id) => self.apply_switch(bindings),
             Some(_) => Err(ConfigError::UnknownKind),
         }
     }
@@ -137,8 +138,8 @@ impl<'a> Tile<'a> {
     }
 
     fn apply_button(&self, bindings: &mut Bindings) -> Result<(), ConfigError> {
-        self.check_names(&["switch"], &["press", "long_press"])?;
-        let pin = self.pin("switch");
+        self.check_names(BUTTON.pins, BUTTON.functions)?;
+        let pin = self.pin(pins::SWITCH);
         if let Some(pin) = pin {
             bindings.claim_pin(
                 pin,
@@ -157,8 +158,8 @@ impl<'a> Tile<'a> {
     }
 
     fn apply_switch(&self, bindings: &mut Bindings) -> Result<(), ConfigError> {
-        self.check_names(&["switch"], &["on", "off"])?;
-        let pin = self.pin("switch");
+        self.check_names(SWITCH.pins, SWITCH.functions)?;
+        let pin = self.pin(pins::SWITCH);
         if let Some(pin) = pin {
             bindings.claim_pin(
                 pin,
@@ -168,7 +169,7 @@ impl<'a> Tile<'a> {
             )?;
         }
         for (name, value) in self.functions.iter() {
-            let trigger = if name.eq_str("on") {
+            let trigger = if name.eq_str(functions::ON) {
                 pin.map(Trigger::SwitchOn)
             } else {
                 pin.map(Trigger::SwitchOff)
@@ -179,11 +180,8 @@ impl<'a> Tile<'a> {
     }
 
     fn apply_encoder(&self, bindings: &mut Bindings) -> Result<(), ConfigError> {
-        self.check_names(
-            &["a", "b", "switch"],
-            &["turn_right", "turn_left", "press", "long_press"],
-        )?;
-        let encoder = match (self.pin("a"), self.pin("b")) {
+        self.check_names(ENCODER.pins, ENCODER.functions)?;
+        let encoder = match (self.pin(pins::A), self.pin(pins::B)) {
             (Some(a), Some(b)) => Some(bindings.add_encoder(EncoderSetup {
                 a,
                 b,
@@ -192,7 +190,7 @@ impl<'a> Tile<'a> {
             })?),
             _ => None,
         };
-        let switch = self.pin("switch");
+        let switch = self.pin(pins::SWITCH);
         if let Some(pin) = switch {
             bindings.claim_pin(
                 pin,
@@ -201,11 +199,11 @@ impl<'a> Tile<'a> {
                 },
             )?;
         }
-        let error_pin = self.pin("a").or(switch).unwrap_or(0);
+        let error_pin = self.pin(pins::A).or(switch).unwrap_or(0);
         for (name, value) in self.functions.iter() {
-            let trigger = if name.eq_str("turn_right") {
+            let trigger = if name.eq_str(functions::TURN_RIGHT) {
                 encoder.map(|index| Trigger::Turn(index, Direction::Right))
-            } else if name.eq_str("turn_left") {
+            } else if name.eq_str(functions::TURN_LEFT) {
                 encoder.map(|index| Trigger::Turn(index, Direction::Left))
             } else {
                 press_trigger(name, switch)
@@ -220,7 +218,7 @@ impl<'a> Tile<'a> {
 }
 
 fn press_trigger(name: JsonStr<'_>, pin: Option<u8>) -> Option<Trigger> {
-    if name.eq_str("long_press") {
+    if name.eq_str(functions::LONG_PRESS) {
         pin.map(Trigger::LongPress)
     } else {
         pin.map(Trigger::Press)
@@ -402,42 +400,44 @@ fn parse_tile_parameters(parser: &mut Parser<'_>, tile: &mut Tile<'_>) -> Result
     let mut error = None;
     parser
         .object(|parser, name| {
-            let result = if name.eq_str("debounce_ms") {
+            let result = if name.eq_str(parameters::DEBOUNCE_MS) {
                 match parse_small_number(parser) {
                     Ok(Some(value)) if value <= MAX_DEBOUNCE_MS => {
                         tile.debounce_ms = value;
                         Ok(())
                     }
-                    _ => Err(ConfigError::InvalidParameter("debounce_ms")),
+                    _ => Err(ConfigError::InvalidParameter(parameters::DEBOUNCE_MS)),
                 }
-            } else if name.eq_str("steps_per_detent") {
+            } else if name.eq_str(parameters::STEPS_PER_DETENT) {
                 match parse_small_number(parser) {
-                    Ok(Some(value @ (1 | 2 | 4))) => {
+                    Ok(Some(value)) if STEPS_PER_DETENT.contains(&value) => {
                         tile.steps_per_detent = value;
                         Ok(())
                     }
-                    _ => Err(ConfigError::InvalidParameter("steps_per_detent")),
+                    _ => Err(ConfigError::InvalidParameter(parameters::STEPS_PER_DETENT)),
                 }
-            } else if name.eq_str("reverse") {
+            } else if name.eq_str(parameters::REVERSE) {
                 parse_bool(parser)
                     .map(|value| tile.reverse = value)
-                    .ok_or(ConfigError::InvalidParameter("reverse"))
-            } else if name.eq_str("long_press_ms") {
+                    .ok_or(ConfigError::InvalidParameter(parameters::REVERSE))
+            } else if name.eq_str(parameters::LONG_PRESS_MS) {
                 parse_duration(parser, MIN_LONG_PRESS_MS, MAX_LONG_PRESS_MS)
                     .map(|value| tile.long_press_ms = value)
-                    .ok_or(ConfigError::InvalidParameter("long_press_ms"))
-            } else if name.eq_str("repeat") {
+                    .ok_or(ConfigError::InvalidParameter(parameters::LONG_PRESS_MS))
+            } else if name.eq_str(parameters::REPEAT) {
                 parse_bool(parser)
                     .map(|value| tile.repeat = value)
-                    .ok_or(ConfigError::InvalidParameter("repeat"))
-            } else if name.eq_str("repeat_delay_ms") {
+                    .ok_or(ConfigError::InvalidParameter(parameters::REPEAT))
+            } else if name.eq_str(parameters::REPEAT_DELAY_MS) {
                 parse_duration(parser, MIN_REPEAT_DELAY_MS, MAX_REPEAT_DELAY_MS)
                     .map(|value| tile.repeat_delay_ms = value)
-                    .ok_or(ConfigError::InvalidParameter("repeat_delay_ms"))
-            } else if name.eq_str("repeat_interval_ms") {
+                    .ok_or(ConfigError::InvalidParameter(parameters::REPEAT_DELAY_MS))
+            } else if name.eq_str(parameters::REPEAT_INTERVAL_MS) {
                 parse_duration(parser, MIN_REPEAT_INTERVAL_MS, MAX_REPEAT_INTERVAL_MS)
                     .map(|value| tile.repeat_interval_ms = value)
-                    .ok_or(ConfigError::InvalidParameter("repeat_interval_ms"))
+                    .ok_or(ConfigError::InvalidParameter(
+                        parameters::REPEAT_INTERVAL_MS,
+                    ))
             } else {
                 parser.skip_value().map_err(ConfigError::from)
             };

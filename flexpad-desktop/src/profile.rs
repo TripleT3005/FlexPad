@@ -533,7 +533,7 @@ mod tests {
     fn profiles_without_layout_use_us() {
         let profile = parse_profile(r#"{"format":2,"profile_name":"P","tiles":[]}"#).unwrap();
 
-        assert_eq!(profile.keyboard_layout, KeyboardLayout::DEFAULT);
+        assert_eq!(profile.keyboard_layout, KeyboardLayout::default());
     }
 
     #[test]

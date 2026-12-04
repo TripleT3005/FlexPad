@@ -16,7 +16,7 @@ fn test_app() -> FlexPadApp {
         dragging_tile_id: None,
         selected_component: None,
         current_profile_name: "Test".to_string(),
-        keyboard_layout: KeyboardLayout::DEFAULT,
+        keyboard_layout: KeyboardLayout::default(),
         saved_profiles: Vec::new(),
         selected_profile: None,
         check_for_updates: true,

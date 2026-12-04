@@ -4,9 +4,7 @@ use crate::texts;
 
 // Pins
 
-pub const FIRMWARE_PINS: &[u8] = &[
-    1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 47, 48,
-];
+pub const FIRMWARE_PINS: &[u8] = &flexpad_shared::components::INPUT_PINS;
 
 // Media keys
 
@@ -91,7 +89,7 @@ mod tests {
             for action in preset.to_macro().actions {
                 if let MacroAction::Press(key) | MacroAction::Release(key) = action {
                     assert!(
-                        crate::keys::firmware_keys::key_from_name(&key).is_some(),
+                        flexpad_shared::keys::key_from_name(&key).is_some(),
                         "{name}: {key}"
                     );
                 }

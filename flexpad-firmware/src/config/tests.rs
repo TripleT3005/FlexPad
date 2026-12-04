@@ -1,9 +1,11 @@
 use super::*;
 
 use crate::buttons::Debouncer;
-use crate::keys::Key;
 use crate::macros::Action;
-use crate::press::{DEFAULT_LONG_PRESS_MS, DEFAULT_REPEAT_DELAY_MS, DEFAULT_REPEAT_INTERVAL_MS};
+use flexpad_shared::components::limits::{
+    DEFAULT_LONG_PRESS_MS, DEFAULT_REPEAT_DELAY_MS, DEFAULT_REPEAT_INTERVAL_MS,
+};
+use flexpad_shared::keys::Key;
 
 fn parse(json: &str) -> Result<Bindings, ConfigError> {
     let mut bindings = Bindings::new();

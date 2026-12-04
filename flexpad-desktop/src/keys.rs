@@ -4,27 +4,44 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::i18n;
 use crate::texts;
 
-#[cfg(test)]
-pub(crate) use crate::layout_list::firmware_keys;
-
-#[allow(dead_code)]
-#[path = "../../flexpad-firmware/src/layouts.rs"]
-mod firmware_layouts;
-
-#[cfg(test)]
-pub(crate) use firmware_layouts::keystrokes as firmware_keystrokes;
+use flexpad_shared::layouts;
 
 // Layouts
 
-pub use firmware_layouts::KeyboardLayout;
-
 const LAYOUT_TEXT_PREFIX: &str = "layout.";
 
+// Wraps the shared type so that the app can name and store layouts in its own way.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub struct KeyboardLayout(layouts::KeyboardLayout);
+
 impl KeyboardLayout {
+    pub fn all() -> impl Iterator<Item = KeyboardLayout> {
+        layouts::KeyboardLayout::ALL
+            .iter()
+            .copied()
+            .map(KeyboardLayout)
+    }
+
     pub fn by_name() -> Vec<KeyboardLayout> {
-        let mut layouts = KeyboardLayout::ALL.to_vec();
+        let mut layouts: Vec<KeyboardLayout> = KeyboardLayout::all().collect();
         layouts.sort_by_cached_key(|layout| layout.to_string().to_lowercase());
         layouts
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        layouts::KeyboardLayout::from_name(name).map(KeyboardLayout)
+    }
+
+    pub fn code(self) -> &'static str {
+        self.0.code()
+    }
+
+    pub fn name(self) -> &'static str {
+        self.0.name()
+    }
+
+    pub fn label(self, key: &str) -> Option<&'static str> {
+        self.0.label(key)
     }
 
     pub fn text_key(self) -> String {
@@ -34,13 +51,17 @@ impl KeyboardLayout {
     pub fn untypeable_characters(self, text: &str) -> String {
         let mut missing = String::new();
         for character in text.chars() {
-            if firmware_layouts::keystrokes(self, character).is_none()
-                && !missing.contains(character)
-            {
+            if layouts::keystrokes(self.0, character).is_none() && !missing.contains(character) {
                 missing.push(character);
             }
         }
         missing
+    }
+}
+
+impl std::fmt::Debug for KeyboardLayout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
     }
 }
 
@@ -358,7 +379,7 @@ mod tests {
 
     #[test]
     fn labels_are_unique_per_layout() {
-        for &layout in KeyboardLayout::ALL {
+        for layout in KeyboardLayout::all() {
             for (index, key) in KEYS.iter().enumerate() {
                 assert!(
                     KEYS[index + 1..]
@@ -373,7 +394,7 @@ mod tests {
 
     #[test]
     fn every_layout_labels_its_keys() {
-        for &layout in KeyboardLayout::ALL {
+        for layout in KeyboardLayout::all() {
             for key in KEYS.iter().filter(|key| key.label == Label::Layout) {
                 assert!(
                     layout.label(key.code).is_some(),
@@ -420,14 +441,14 @@ mod tests {
         let mut sorted = names.clone();
         sorted.sort_by_key(|name| name.to_lowercase());
         assert_eq!(names, sorted);
-        assert_eq!(names.len(), KeyboardLayout::ALL.len());
+        assert_eq!(names.len(), KeyboardLayout::all().count());
     }
 
     #[test]
     fn every_code_is_known_to_the_firmware() {
         for key in KEYS {
             assert!(
-                firmware_keys::key_from_name(key.code).is_some(),
+                flexpad_shared::keys::key_from_name(key.code).is_some(),
                 "{}",
                 key.code
             );
@@ -455,7 +476,7 @@ mod tests {
 
     #[test]
     fn picker_offers_every_key_once() {
-        for &layout in KeyboardLayout::ALL {
+        for layout in KeyboardLayout::all() {
             let mut codes: Vec<_> = picker_keys(layout).iter().map(|k| k.code).collect();
             codes.sort_unstable();
             let mut expected: Vec<_> = KEYS.iter().map(|k| k.code).collect();

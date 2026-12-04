@@ -9,6 +9,7 @@ use crate::constants::MEDIA_ACTIONS;
 use crate::i18n;
 use crate::keys;
 use crate::macros::{self, Macro};
+use flexpad_shared::components::{self as shared, functions, limits, parameters, pins};
 
 mod bundled {
     include!(concat!(env!("OUT_DIR"), "/components.rs"));
@@ -16,10 +17,10 @@ mod bundled {
 
 // Constants
 
-pub const DEFAULT_COMPONENT: &str = "button";
-pub const SWITCH_KIND: &str = "switch";
-pub const LONG_PRESS_FUNCTION: &str = "long_press";
-pub const REPEAT_PARAMETER: &str = "repeat";
+pub const DEFAULT_COMPONENT: &str = shared::BUTTON.id;
+pub const SWITCH_KIND: &str = shared::SWITCH.id;
+pub const LONG_PRESS_FUNCTION: &str = functions::LONG_PRESS;
+pub const REPEAT_PARAMETER: &str = parameters::REPEAT;
 const FOLDER: &str = "components";
 const EXTENSION: &str = "json";
 const MAX_FILE_SIZE: u64 = 64 * 1024;
@@ -145,98 +146,106 @@ struct KindFunction {
 
 enum Limit {
     Number { min: u32, max: u32 },
-    Choice(&'static [u32]),
+    Choice(&'static [u8]),
     Flag,
 }
 
-const DEBOUNCE_MS: Limit = Limit::Number { min: 0, max: 200 };
+const DEBOUNCE_MS: Limit = Limit::Number {
+    min: 0,
+    max: limits::MAX_DEBOUNCE_MS as u32,
+};
 const LONG_PRESS_MS: Limit = Limit::Number {
-    min: 200,
-    max: 2000,
+    min: limits::MIN_LONG_PRESS_MS as u32,
+    max: limits::MAX_LONG_PRESS_MS as u32,
 };
 const REPEAT_DELAY_MS: Limit = Limit::Number {
-    min: 100,
-    max: 2000,
+    min: limits::MIN_REPEAT_DELAY_MS as u32,
+    max: limits::MAX_REPEAT_DELAY_MS as u32,
 };
-const REPEAT_INTERVAL_MS: Limit = Limit::Number { min: 20, max: 1000 };
-const STEPS_PER_DETENT: &[u32] = &[1, 2, 4];
+const REPEAT_INTERVAL_MS: Limit = Limit::Number {
+    min: limits::MIN_REPEAT_INTERVAL_MS as u32,
+    max: limits::MAX_REPEAT_INTERVAL_MS as u32,
+};
 const PRESS_PARAMETERS: [(&str, Limit); 5] = [
-    ("debounce_ms", DEBOUNCE_MS),
-    ("long_press_ms", LONG_PRESS_MS),
-    (REPEAT_PARAMETER, Limit::Flag),
-    ("repeat_delay_ms", REPEAT_DELAY_MS),
-    ("repeat_interval_ms", REPEAT_INTERVAL_MS),
+    (parameters::DEBOUNCE_MS, DEBOUNCE_MS),
+    (parameters::LONG_PRESS_MS, LONG_PRESS_MS),
+    (parameters::REPEAT, Limit::Flag),
+    (parameters::REPEAT_DELAY_MS, REPEAT_DELAY_MS),
+    (parameters::REPEAT_INTERVAL_MS, REPEAT_INTERVAL_MS),
 ];
 
 const KINDS: &[Kind] = &[
     Kind {
-        id: "button",
-        pins: &["switch"],
+        id: shared::BUTTON.id,
+        pins: &[pins::SWITCH],
         functions: &[
             KindFunction {
-                id: "press",
-                pins: &["switch"],
+                id: functions::PRESS,
+                pins: &[pins::SWITCH],
                 required: true,
             },
             KindFunction {
-                id: LONG_PRESS_FUNCTION,
-                pins: &["switch"],
+                id: functions::LONG_PRESS,
+                pins: &[pins::SWITCH],
                 required: false,
             },
         ],
         parameters: &PRESS_PARAMETERS,
     },
     Kind {
-        id: "encoder",
-        pins: &["a", "b", "switch"],
+        id: shared::ENCODER.id,
+        pins: &[pins::A, pins::B, pins::SWITCH],
         functions: &[
             KindFunction {
-                id: "turn_right",
-                pins: &["a", "b"],
+                id: functions::TURN_RIGHT,
+                pins: &[pins::A, pins::B],
                 required: true,
             },
             KindFunction {
-                id: "turn_left",
-                pins: &["a", "b"],
+                id: functions::TURN_LEFT,
+                pins: &[pins::A, pins::B],
                 required: true,
             },
             KindFunction {
-                id: "press",
-                pins: &["switch"],
+                id: functions::PRESS,
+                pins: &[pins::SWITCH],
                 required: false,
             },
             KindFunction {
-                id: LONG_PRESS_FUNCTION,
-                pins: &["switch"],
+                id: functions::LONG_PRESS,
+                pins: &[pins::SWITCH],
                 required: false,
             },
         ],
         parameters: &[
-            ("steps_per_detent", Limit::Choice(STEPS_PER_DETENT)),
-            ("reverse", Limit::Flag),
-            ("debounce_ms", DEBOUNCE_MS),
-            ("long_press_ms", LONG_PRESS_MS),
-            (REPEAT_PARAMETER, Limit::Flag),
-            ("repeat_delay_ms", REPEAT_DELAY_MS),
-            ("repeat_interval_ms", REPEAT_INTERVAL_MS),
+            (
+                parameters::STEPS_PER_DETENT,
+                Limit::Choice(&limits::STEPS_PER_DETENT),
+            ),
+            (parameters::REVERSE, Limit::Flag),
+            (parameters::DEBOUNCE_MS, DEBOUNCE_MS),
+            (parameters::LONG_PRESS_MS, LONG_PRESS_MS),
+            (parameters::REPEAT, Limit::Flag),
+            (parameters::REPEAT_DELAY_MS, REPEAT_DELAY_MS),
+            (parameters::REPEAT_INTERVAL_MS, REPEAT_INTERVAL_MS),
         ],
     },
     Kind {
-        id: SWITCH_KIND,
-        pins: &["switch"],
+        id: shared::SWITCH.id,
+        pins: &[pins::SWITCH],
         functions: &[
             KindFunction {
-                id: "on",
-                pins: &["switch"],
+                id: functions::ON,
+                pins: &[pins::SWITCH],
                 required: true,
             },
             KindFunction {
-                id: "off",
-                pins: &["switch"],
+                id: functions::OFF,
+                pins: &[pins::SWITCH],
                 required: true,
             },
         ],
-        parameters: &[("debounce_ms", DEBOUNCE_MS)],
+        parameters: &[(parameters::DEBOUNCE_MS, DEBOUNCE_MS)],
     },
 ];
 
@@ -444,7 +453,9 @@ fn validate_parameters(component: &Component, kind: &Kind) -> Result<(), String>
             ) => lowest <= min && min <= default && default <= max && max <= highest,
             (ParameterKind::Choice { options, default }, Limit::Choice(allowed)) => {
                 !options.is_empty()
-                    && options.iter().all(|option| allowed.contains(option))
+                    && options
+                        .iter()
+                        .all(|option| allowed.iter().any(|&value| u32::from(value) == *option))
                     && options.contains(default)
             }
             (ParameterKind::Flag { .. }, Limit::Flag) => true,
@@ -464,9 +475,6 @@ fn validate_parameters(component: &Component, kind: &Kind) -> Result<(), String>
 mod tests {
     use super::*;
 
-    const FIRMWARE_CONFIG: &str = include_str!("../../flexpad-firmware/src/config/parse.rs");
-    const FIRMWARE_BUTTONS: &str = include_str!("../../flexpad-firmware/src/buttons.rs");
-    const FIRMWARE_PRESS: &str = include_str!("../../flexpad-firmware/src/press.rs");
     const ENGLISH: &str = include_str!("../lang/en.lang");
     const DOCUMENT: &str = include_str!("../../docs/components.md");
 
@@ -639,76 +647,20 @@ mod tests {
 
     // Firmware
 
-    fn compact(code: &str) -> String {
-        code.split_whitespace()
-            .collect::<String>()
-            .replace(",)", ")")
-    }
-
-    fn firmware_constant(name: &str) -> Option<u32> {
-        FIRMWARE_BUTTONS
-            .lines()
-            .chain(FIRMWARE_PRESS.lines())
-            .find_map(|line| {
-                let rest = line.trim().strip_prefix("pub const ")?;
-                let (constant, value) = rest.split_once(':')?;
-                (constant == name)
-                    .then_some(value)?
-                    .split_once('=')?
-                    .1
-                    .trim()
-                    .trim_end_matches(';')
-                    .parse()
-                    .ok()
-            })
-    }
-
     #[test]
     fn kinds_match_the_firmware() {
-        let firmware = compact(FIRMWARE_CONFIG);
+        assert_eq!(KINDS.len(), shared::KINDS.len());
         for kind in KINDS {
-            let quoted = |names: &mut dyn Iterator<Item = &str>| {
-                names
-                    .map(|name| format!("{name:?}"))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            };
-            let pins = quoted(&mut kind.pins.iter().copied());
-            let functions = quoted(&mut kind.functions.iter().map(|function| function.id));
-            let call = format!("self.check_names(&[{pins}], &[{functions}])");
-            assert!(firmware.contains(&compact(&call)), "{call}");
-            assert!(FIRMWARE_CONFIG.contains(&format!("kind.eq_str({:?})", kind.id)));
-            for (parameter, _) in kind.parameters {
-                assert!(FIRMWARE_CONFIG.contains(&format!("name.eq_str({parameter:?})")));
-            }
+            let firmware = shared::KINDS
+                .iter()
+                .find(|firmware| firmware.id == kind.id)
+                .unwrap_or_else(|| panic!("the firmware has no kind {}", kind.id));
+            let functions: Vec<&str> = kind.functions.iter().map(|function| function.id).collect();
+            let parameters: Vec<&str> = kind.parameters.iter().map(|(name, _)| *name).collect();
+            assert_eq!(kind.pins, firmware.pins, "{}", kind.id);
+            assert_eq!(functions, firmware.functions, "{}", kind.id);
+            assert_eq!(parameters, firmware.parameters, "{}", kind.id);
         }
-        let limits = [
-            ("DEBOUNCE_MS", &DEBOUNCE_MS),
-            ("LONG_PRESS_MS", &LONG_PRESS_MS),
-            ("REPEAT_DELAY_MS", &REPEAT_DELAY_MS),
-            ("REPEAT_INTERVAL_MS", &REPEAT_INTERVAL_MS),
-        ];
-        for (name, limit) in limits {
-            let Limit::Number { min, max } = limit else {
-                unreachable!();
-            };
-            assert_eq!(
-                firmware_constant(&format!("MAX_{name}")),
-                Some(*max),
-                "{name}"
-            );
-            assert_eq!(
-                firmware_constant(&format!("MIN_{name}")).unwrap_or(0),
-                *min,
-                "{name}"
-            );
-        }
-        let steps = STEPS_PER_DETENT
-            .iter()
-            .map(u32::to_string)
-            .collect::<Vec<_>>()
-            .join(" | ");
-        assert!(FIRMWARE_CONFIG.contains(&format!("value @ ({steps})")));
     }
 
     // Parameters
