@@ -312,7 +312,7 @@ jobs:
           rpm -qlp "$RPM" | grep -q '^/usr/share/icons/hicolor/256x256/apps/flexpad.png$'
           # The Ubuntu container image leaves out /usr/share/doc while this filter exists.
           rm -f /etc/dpkg/dpkg.cfg.d/excludes
-          apt-get install -y "./$DEB"
+          apt-get install -y "$DEB"
           test -x /usr/bin/flexpad
           test -s /usr/share/applications/flexpad.desktop
           test -s /usr/share/doc/flexpad/THIRD-PARTY-LICENSES.txt
