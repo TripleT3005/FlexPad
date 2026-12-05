@@ -383,6 +383,23 @@ mod tests {
     }
 
     #[test]
+    fn long_macro_errors_fit_into_the_response_buffer() {
+        let payload = format!(r#"{{"actions":[{{"press":"{}"}}]}}"#, "x".repeat(300));
+        let info = DeviceInfo {
+            serial_number: "FlexPad-0123456789AB",
+            firmware_version: "0.1.0",
+        };
+        let mut out = TextBuffer::<256>::new();
+
+        write_response(Command::RunMacro(payload.as_bytes()), &info, &mut out).unwrap();
+
+        assert_eq!(
+            out.as_str(),
+            format!("MACRO_ERROR:unknown_key:{}\n", "x".repeat(64))
+        );
+    }
+
+    #[test]
     fn serial_number_uses_uppercase_mac() {
         let mut out = String::new();
 
