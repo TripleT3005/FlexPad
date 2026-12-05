@@ -21,6 +21,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Profiles in the profile folder that were saved with a byte order mark (e.g. by an editor) can be opened again, like imported files.
 - A delay can only be added to a macro for whole numbers from 0 to 60000 ms; until now a typo silently became 50 ms and longer delays were rejected by the device together with the whole configuration.
 - A profile that is too large for the device is rejected before sending with the reason `too_large` instead of a device error about a too long line.
+- The profile list shows the names of the profiles instead of their file names (`Büro & Stream` instead of `Büro___Stream`) and is sorted alphabetically instead of in the order of the file system.
 - New tiles are numbered (`tile_4`) instead of getting an ID from the clock, which could in rare cases repeat the ID of an existing tile so that selecting or moving one tile also affected the other.
 
 #### Security
@@ -41,6 +42,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Profile im Profilordner, die mit Byte-Order-Mark gespeichert wurden (z. B. von einem Editor), lassen sich wieder öffnen, wie importierte Dateien.
 - Eine Pause lässt sich nur noch mit ganzen Zahlen von 0 bis 60000 ms zu einem Makro hinzufügen; bisher wurde ein Tippfehler still zu 50 ms und längere Pausen lehnte das Gerät samt der ganzen Konfiguration ab.
 - Ein Profil, das zu groß für das Gerät ist, wird vor dem Senden mit dem Grund `too_large` abgelehnt statt mit einem Gerätefehler über eine zu lange Zeile.
+- Die Profilliste zeigt die Namen der Profile statt ihrer Dateinamen (`Büro & Stream` statt `Büro___Stream`) und ist alphabetisch sortiert statt in der Reihenfolge des Dateisystems.
 - Neue Kacheln werden durchnummeriert (`tile_4`), statt eine ID aus der Uhrzeit zu bekommen, die in seltenen Fällen die ID einer vorhandenen Kachel wiederholen konnte, sodass Auswählen oder Verschieben einer Kachel auch die andere betraf.
 
 #### Sicherheit

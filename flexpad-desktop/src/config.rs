@@ -356,19 +356,30 @@ pub fn export_profile(config: &Profile, path: &Path) -> Result<(), String> {
 }
 
 pub fn list_saved_profiles() -> Vec<(String, PathBuf)> {
-    let dir = app_dirs().profiles();
-    let mut profiles = Vec::new();
+    list_profiles_in(&app_dirs().profiles())
+}
 
-    if let Ok(entries) = fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().and_then(|s| s.to_str()) == Some("json")
-                && let Some(file_stem) = path.file_stem().and_then(|s| s.to_str())
-            {
-                profiles.push((file_stem.to_string(), path));
-            }
-        }
-    }
+// Shows the name stored in each profile, sorted by it; a file that cannot be read keeps its
+// file name, so it still appears and loading it reports the error.
+fn list_profiles_in(dir: &Path) -> Vec<(String, PathBuf)> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut profiles: Vec<(String, PathBuf)> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().and_then(|s| s.to_str()) == Some("json"))
+        .filter_map(|path| {
+            let file_stem = path.file_stem()?.to_str()?.to_string();
+            let name = read_profile_file(&path)
+                .ok()
+                .map(|profile| profile.profile_name.trim().to_string())
+                .filter(|name| !name.is_empty())
+                .unwrap_or(file_stem);
+            Some((name, path))
+        })
+        .collect();
+    profiles.sort_by_cached_key(|(name, path)| (name.to_lowercase(), path.clone()));
     profiles
 }
 
@@ -709,6 +720,25 @@ mod tests {
             profile_name: name.to_string(),
             ..Profile::default()
         }
+    }
+
+    #[test]
+    fn saved_profiles_are_listed_by_their_names_in_order() {
+        let root = temp_dir("list");
+        save_profile_in(&root, &named("zebra")).unwrap();
+        save_profile_in(&root, &named("Büro & Stream")).unwrap();
+        save_profile_in(&root, &named("Alpha")).unwrap();
+        write(&root.join("broken.json"), "{");
+        write(&root.join("notes.txt"), "not a profile");
+
+        let names: Vec<String> = list_profiles_in(&root)
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+
+        assert_eq!(names, ["Alpha", "broken", "Büro & Stream", "zebra"]);
+        assert!(list_profiles_in(&root.join("missing")).is_empty());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
