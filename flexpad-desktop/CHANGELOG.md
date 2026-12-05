@@ -17,6 +17,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Fixed
 - A pre-release of the app (e.g. 1.9.0-beta.1) now shows the update notice for the final release of the same version.
+- The `.rpm` marks the license texts as licenses, so they stay installed on systems that skip documentation.
 
 ### Deutsch
 
@@ -29,6 +30,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Behoben
 - Eine Vorabversion der App (z. B. 1.9.0-beta.1) zeigt jetzt den Update-Hinweis für das fertige Release derselben Version.
+- Das `.rpm` kennzeichnet die Lizenztexte als Lizenzen, sodass sie auch auf Systemen installiert bleiben, die keine Dokumentation installieren.
 
 ## [1.8.0] - 2026-11-26
 

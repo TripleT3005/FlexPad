@@ -208,7 +208,8 @@ mod tests {
                 "spec: installer/linux/flexpad.spec",
                 "replacements: APP_URL=${{ env.REPOSITORY_URL }}",
                 r#"sed "s|APP_URL|$REPOSITORY_URL|" installer/linux/copyright"#,
-                r#"sed "s/APP_VERSION/$VERSION/g" installer/macos/Info.plist"#,
+                "uses: TripleT3005/TripleT3005/actions/macos-app@main",
+                "version: ${{ env.VERSION }}",
                 "uses: TripleT3005/TripleT3005/actions/publish-release@main",
             ],
         );

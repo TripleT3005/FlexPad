@@ -19,4 +19,9 @@ cp -a %{_sourcedir}/root/. %{buildroot}/
 %{_bindir}/flexpad
 %{_datadir}/applications/flexpad.desktop
 %{_datadir}/icons/hicolor/*/apps/flexpad.*
-%{_docdir}/flexpad
+%dir %{_docdir}/flexpad
+%license %{_docdir}/flexpad/LICENSE
+%license %{_docdir}/flexpad/THIRD-PARTY-LICENSES.txt
+%license %{_docdir}/flexpad/copyright
+%doc %{_docdir}/flexpad/README.md
+%doc %{_docdir}/flexpad/CHANGELOG.md
