@@ -274,6 +274,7 @@ jobs:
             THIRD-PARTY-LICENSES.txt
             README.md
             CHANGELOG.md
+
       - name: Stage Linux package files
         if: runner.os == 'Linux'
         run: |
@@ -329,6 +330,7 @@ jobs:
             THIRD-PARTY-LICENSES.txt
             README.md
             flexpad-desktop/CHANGELOG.md
+
       - name: Build installer
         if: runner.os == 'Windows'
         uses: TripleT3005/TripleT3005/actions/inno-setup@main
