@@ -84,6 +84,24 @@ jobs:
             aarch64-apple-darwin
 
 
+  languages:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check language files
+        uses: TripleT3005/TripleT3005/actions/languages@main
+        with:
+          lang: flexpad-desktop/lang
+          document: flexpad-desktop/LANGUAGES.md
+          repository: ${{ github.server_url }}/${{ github.repository }}
+          extra-keys: layout.*
+
   minimum-rust:
     permissions:
       contents: read
