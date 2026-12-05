@@ -9,6 +9,7 @@ mod tests {
     const APP_LOCKFILE: &str = include_str!("../Cargo.lock");
     const FIRMWARE_LOCKFILE: &str = include_str!("../../flexpad-firmware/Cargo.lock");
     const BUILD_SCRIPT: &str = include_str!("../build.rs");
+    const MAIN_SOURCE: &str = include_str!("main.rs");
     const INSTALLER: &str = include_str!("../../installer/FlexPad.iss");
     const DEBIAN_CONTROL: &str = include_str!("../../installer/linux/control");
     const RPM_SPEC: &str = include_str!("../../installer/linux/flexpad.spec");
@@ -135,6 +136,14 @@ mod tests {
             BUILD_SCRIPT,
             "build.rs",
             &["cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800"],
+        );
+        assert_contains_all(
+            MAIN_SOURCE,
+            "main.rs",
+            &[
+                "fn main() -> iced::Result {\n    // wgpu",
+                "SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);",
+            ],
         );
     }
 

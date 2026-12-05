@@ -1,7 +1,8 @@
 use semver::Version;
 use serde::Deserialize;
-use std::process::Command;
 use std::time::Duration;
+
+use crate::system_open;
 
 // Constants
 
@@ -97,28 +98,7 @@ pub fn open_in_browser(url: &str) {
     if !is_release_url(url) {
         return;
     }
-    let _ = browser_command(url).spawn();
-}
-
-#[cfg(target_os = "windows")]
-fn browser_command(url: &str) -> Command {
-    let mut command = Command::new("explorer");
-    command.arg(url);
-    command
-}
-
-#[cfg(target_os = "macos")]
-fn browser_command(url: &str) -> Command {
-    let mut command = Command::new("open");
-    command.arg(url);
-    command
-}
-
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-fn browser_command(url: &str) -> Command {
-    let mut command = Command::new("xdg-open");
-    command.arg(url);
-    command
+    let _ = system_open::open(url.as_ref());
 }
 
 #[cfg(test)]

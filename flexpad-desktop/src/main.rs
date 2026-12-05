@@ -16,6 +16,7 @@ mod layout_list;
 mod macros;
 mod profile;
 mod release;
+mod system_open;
 mod texts;
 mod theme;
 mod ui;
@@ -23,6 +24,10 @@ mod update;
 mod window_state;
 
 use app::FlexPadApp;
+#[cfg(windows)]
+use windows_sys::Win32::System::LibraryLoader::{
+    LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories,
+};
 
 // Constants
 
@@ -31,6 +36,13 @@ const WINDOW_ICON_SIZE: u16 = 64;
 // Entry point
 
 fn main() -> iced::Result {
+    // wgpu and ash load d3d12.dll, dxcompiler.dll, vulkan-1.dll and others at runtime with the
+    // default search order, which starts next to the exe; /DEPENDENTLOADFLAG only covers static
+    // imports. Restricting the process default makes those loads use System32 only.
+    #[cfg(windows)]
+    unsafe {
+        SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);
+    }
     let icon = iced::window::icon::from_rgba(
         icon::icon_pixels(WINDOW_ICON_SIZE),
         u32::from(WINDOW_ICON_SIZE),

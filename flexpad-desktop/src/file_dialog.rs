@@ -1,4 +1,5 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+#[cfg(unix)]
 use std::process::Command;
 
 // Constants
@@ -38,36 +39,6 @@ pub fn with_json_extension(path: PathBuf) -> PathBuf {
     } else {
         path.with_extension(JSON_EXTENSION)
     }
-}
-
-// Folder
-
-pub fn open_folder(path: &Path) -> Result<(), String> {
-    folder_command(path)
-        .spawn()
-        .map(|_| ())
-        .map_err(|error| error.to_string())
-}
-
-#[cfg(windows)]
-fn folder_command(path: &Path) -> Command {
-    let mut command = Command::new("explorer");
-    command.arg(path);
-    command
-}
-
-#[cfg(target_os = "macos")]
-fn folder_command(path: &Path) -> Command {
-    let mut command = Command::new("open");
-    command.arg(path);
-    command
-}
-
-#[cfg(all(unix, not(target_os = "macos")))]
-fn folder_command(path: &Path) -> Command {
-    let mut command = Command::new("xdg-open");
-    command.arg(path);
-    command
 }
 
 // Windows
