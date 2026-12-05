@@ -168,6 +168,7 @@ Profiles without `format` (from app versions before 0.1.0) are still accepted: e
 | `unsupported_format` | `format` is not 1 or 2 |
 | `unknown_layout` | `keyboard_layout` is not `us` or `de` |
 | `unknown_kind` / `unknown_role` / `unknown_function` | Not listed in [Kinds](#kinds) |
+| `duplicate_role` / `duplicate_function` | A tile names the same pin role or function more than once |
 | `invalid_parameter:<name>` | Parameter outside its range |
 | `invalid_pin` | Pin is not a number |
 | `unusable_pin:<pin>` | Pin is not in the list of usable pins |
