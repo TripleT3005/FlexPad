@@ -1,3 +1,5 @@
+use flexpad_shared::protocol;
+
 // Constants
 
 // With the pull-ups both contacts read high while the knob rests in a detent.
@@ -16,8 +18,8 @@ pub enum Direction {
 impl Direction {
     pub fn as_str(self) -> &'static str {
         match self {
-            Direction::Right => "RIGHT",
-            Direction::Left => "LEFT",
+            Direction::Right => protocol::RIGHT,
+            Direction::Left => protocol::LEFT,
         }
     }
 }

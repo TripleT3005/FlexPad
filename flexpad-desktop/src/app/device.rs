@@ -7,8 +7,8 @@ use crate::components;
 use crate::config::{device_profile_name, save_profile_to_disk};
 use crate::device::{
     Connection, DeviceEvent, FlexPadDeviceInfo, InputEvent, MacroTestResult, PinEdge,
-    TurnDirection, connect_to_port, fetch_config_from_device, run_macro_on_device,
-    scan_flexpad_devices, set_config_to_device,
+    TurnDirection, check_config_size, connect_to_port, fetch_config_from_device,
+    run_macro_on_device, scan_flexpad_devices, set_config_to_device,
 };
 use crate::flasher::{
     FlashEvent, FlashOutcome, FlashSource, embedded_image, find_download_port, update_firmware,
@@ -17,6 +17,7 @@ use crate::i18n::{format_text, text as tr};
 use crate::macros::Macro;
 use crate::profile::{self, Tile};
 use crate::texts;
+use flexpad_shared::components::pins;
 
 impl FlexPadApp {
     // Device access
@@ -225,7 +226,11 @@ impl FlexPadApp {
         if self.is_device_busy() {
             return Task::none();
         }
-        let json_str = match self.current_profile().to_json() {
+        let json_str = match self
+            .current_profile()
+            .to_json()
+            .and_then(|json_str| check_config_size(&json_str).map(|()| json_str))
+        {
             Ok(json_str) => json_str,
             Err(e) => {
                 self.status_message =
@@ -344,7 +349,7 @@ fn tile_for_input(tiles: &[Tile], event: InputEvent) -> Option<&Tile> {
         InputEvent::Pin(pin, _) => tiles
             .iter()
             .find(|tile| tile.pins.values().any(|&used| used == pin)),
-        InputEvent::Encoder(pin_a, _) => tiles.iter().find(|tile| tile.pin("a") == Some(pin_a)),
+        InputEvent::Encoder(pin_a, _) => tiles.iter().find(|tile| tile.pin(pins::A) == Some(pin_a)),
     }
 }
 

@@ -8,13 +8,13 @@ use image::FirmwareImage;
 
 use crate::device::{Connection, Port, is_flexpad_port, reboot_to_bootloader};
 use crate::{i18n, texts};
+use flexpad_shared::protocol::ESPRESSIF_USB_VENDOR_ID;
 use rom::{FLASH_BLOCK_SIZE, Opcode, Request, Response};
 use std::io::{ErrorKind, Read, Write};
 use std::time::{Duration, Instant};
 
 // Constants
 
-const ESPRESSIF_VID: u16 = 0x303A;
 const ROM_DOWNLOAD_PID: u16 = 0x0009;
 const BAUD_RATE: u32 = 115_200;
 const READ_TIMEOUT: Duration = Duration::from_millis(20);
@@ -66,7 +66,7 @@ pub fn is_download_port(port: &serialport::SerialPortInfo) -> bool {
     matches!(
         &port.port_type,
         serialport::SerialPortType::UsbPort(usb)
-            if usb.vid == ESPRESSIF_VID && usb.pid == ROM_DOWNLOAD_PID
+            if usb.vid == ESPRESSIF_USB_VENDOR_ID && usb.pid == ROM_DOWNLOAD_PID
     )
 }
 

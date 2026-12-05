@@ -4,11 +4,16 @@ use crate::buttons::Edge;
 use crate::config::{ConfigError, MAX_CONFIG_SIZE};
 use crate::encoder::Direction;
 use crate::macros::{MacroBuffer, MacroError};
-use flexpad_shared::protocol::PROTOCOL_VERSION;
+use flexpad_shared::protocol::{
+    CONFIG_ERROR_PREFIX, CONFIG_SAVED, DEVICE_INFO_PREFIX, ENCODER_EVENT, ERROR_PREFIX,
+    EVENT_PREFIX, GET_CONFIG, GET_DEVICE_INFO, MACRO_BUSY, MACRO_ERROR_PREFIX, MACRO_QUEUED,
+    PIN_EVENT, PROTOCOL_VERSION, REBOOT_BOOTLOADER, REBOOTING_PREFIX, RUN_MACRO_PREFIX,
+    SERIAL_NUMBER_PREFIX, SET_CONFIG_PREFIX,
+};
 
 // Constants
 
-pub const PRODUCT_NAME: &str = "FlexPad";
+pub use flexpad_shared::protocol::PRODUCT_NAME;
 pub const MAX_LINE_LENGTH: usize = MAX_CONFIG_SIZE + 64;
 pub const EMPTY_CONFIG: &str = "{}";
 
@@ -80,19 +85,18 @@ pub enum Command<'a> {
 
 pub fn parse_command(line: &[u8]) -> Command<'_> {
     let line = line.trim_ascii();
-    match line {
-        b"GET_DEVICE_INFO" => Command::GetDeviceInfo,
-        b"GET_CONFIG" => Command::GetConfig,
-        b"REBOOT_BOOTLOADER" => Command::RebootBootloader,
-        _ => {
-            if let Some(payload) = line.strip_prefix(b"SET_CONFIG:") {
-                Command::SetConfig(payload)
-            } else if let Some(payload) = line.strip_prefix(b"RUN_MACRO:") {
-                Command::RunMacro(payload)
-            } else {
-                Command::Unknown
-            }
-        }
+    if line == GET_DEVICE_INFO.as_bytes() {
+        Command::GetDeviceInfo
+    } else if line == GET_CONFIG.as_bytes() {
+        Command::GetConfig
+    } else if line == REBOOT_BOOTLOADER.as_bytes() {
+        Command::RebootBootloader
+    } else if let Some(payload) = line.strip_prefix(SET_CONFIG_PREFIX.as_bytes()) {
+        Command::SetConfig(payload)
+    } else if let Some(payload) = line.strip_prefix(RUN_MACRO_PREFIX.as_bytes()) {
+        Command::RunMacro(payload)
+    } else {
+        Command::Unknown
     }
 }
 
@@ -115,50 +119,53 @@ pub fn write_response(
     match command {
         Command::GetDeviceInfo => writeln!(
             out,
-            "DEVICE_INFO:{},{},{},{}",
-            PRODUCT_NAME, info.serial_number, info.firmware_version, PROTOCOL_VERSION
+            "{DEVICE_INFO_PREFIX}{PRODUCT_NAME},{},{},{PROTOCOL_VERSION}",
+            info.serial_number, info.firmware_version
         ),
         Command::GetConfig | Command::SetConfig(_) => Ok(()),
         Command::RunMacro(payload) => match compile_macro(payload) {
-            Ok(_) => out.write_str("MACRO_QUEUED\n"),
-            Err(error) => writeln!(out, "MACRO_ERROR:{error}"),
+            Ok(_) => writeln!(out, "{MACRO_QUEUED}"),
+            Err(error) => writeln!(out, "{MACRO_ERROR_PREFIX}{error}"),
         },
-        Command::RebootBootloader => out.write_str("REBOOTING:bootloader\n"),
-        Command::Unknown => out.write_str("ERROR:unknown_command\n"),
+        Command::RebootBootloader => writeln!(out, "{REBOOTING_PREFIX}bootloader"),
+        Command::Unknown => writeln!(out, "{ERROR_PREFIX}unknown_command"),
     }
 }
 
 pub fn write_config_saved(out: &mut impl Write) -> fmt::Result {
-    out.write_str("CONFIG_SAVED\n")
+    writeln!(out, "{CONFIG_SAVED}")
 }
 
 pub fn write_config_error(error: ConfigError, out: &mut impl Write) -> fmt::Result {
-    writeln!(out, "CONFIG_ERROR:{error}")
+    writeln!(out, "{CONFIG_ERROR_PREFIX}{error}")
 }
 
 pub fn write_storage_error(out: &mut impl Write) -> fmt::Result {
-    out.write_str("CONFIG_ERROR:storage\n")
+    writeln!(out, "{CONFIG_ERROR_PREFIX}storage")
 }
 
 pub fn write_pin_event(pin: u8, edge: Edge, out: &mut impl Write) -> fmt::Result {
-    writeln!(out, "EVENT:PIN:{pin}:{}", edge.as_str())
+    writeln!(out, "{EVENT_PREFIX}{PIN_EVENT}:{pin}:{}", edge.as_str())
 }
 
 pub fn write_encoder_event(pin_a: u8, direction: Direction, out: &mut impl Write) -> fmt::Result {
-    writeln!(out, "EVENT:ENCODER:{pin_a}:{}", direction.as_str())
+    writeln!(
+        out,
+        "{EVENT_PREFIX}{ENCODER_EVENT}:{pin_a}:{}",
+        direction.as_str()
+    )
 }
 
 pub fn write_line_too_long(out: &mut impl Write) -> fmt::Result {
-    out.write_str("ERROR:line_too_long\n")
+    writeln!(out, "{ERROR_PREFIX}line_too_long")
 }
 
 pub fn write_macro_busy(out: &mut impl Write) -> fmt::Result {
-    out.write_str("MACRO_ERROR:busy\n")
+    writeln!(out, "{MACRO_BUSY}")
 }
 
 pub fn write_serial_number(mac: &[u8; 6], out: &mut impl Write) -> fmt::Result {
-    out.write_str(PRODUCT_NAME)?;
-    out.write_char('-')?;
+    out.write_str(SERIAL_NUMBER_PREFIX)?;
     for byte in mac {
         write!(out, "{byte:02X}")?;
     }

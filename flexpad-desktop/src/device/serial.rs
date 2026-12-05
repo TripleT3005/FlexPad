@@ -3,14 +3,15 @@ use std::time::Duration;
 
 use super::connection::{Connection, READ_TIMEOUT};
 use crate::{i18n, texts};
-use flexpad_shared::protocol::CONFIG_DATA_PREFIX;
+use flexpad_shared::protocol::{
+    CONFIG_DATA_PREFIX, CONFIG_ERROR_PREFIX, CONFIG_SAVED, DEVICE_INFO_PREFIX,
+    ESPRESSIF_USB_VENDOR_ID, GET_CONFIG, GET_DEVICE_INFO, MACRO_BUSY, MACRO_ERROR_PREFIX,
+    MACRO_QUEUED, MAX_CONFIG_SIZE, PRODUCT_NAME, REBOOT_BOOTLOADER, REBOOTING_PREFIX,
+    RUN_MACRO_PREFIX, SERIAL_NUMBER_PREFIX, SET_CONFIG_PREFIX,
+};
 
 // Constants
 
-// FlexPad uses Espressif's USB vendor ID; the serial number prefix tells it apart from other
-// ESP32 boards.
-const ESPRESSIF_VID: u16 = 0x303A;
-const SERIAL_PREFIX: &str = "FlexPad-";
 const PORT_SETTLE_MS: u64 = 100;
 // Firmware from before the protocol field answers without it and speaks version 1.
 const LEGACY_PROTOCOL_VERSION: u32 = 1;
@@ -65,11 +66,11 @@ pub fn is_flexpad_port(port: &serialport::SerialPortInfo) -> bool {
     let serialport::SerialPortType::UsbPort(usb) = &port.port_type else {
         return false;
     };
-    usb.vid == ESPRESSIF_VID
+    usb.vid == ESPRESSIF_USB_VENDOR_ID
         && usb.serial_number.as_deref().is_some_and(|serial| {
             serial
-                .get(..SERIAL_PREFIX.len())
-                .is_some_and(|prefix| prefix.eq_ignore_ascii_case(SERIAL_PREFIX))
+                .get(..SERIAL_NUMBER_PREFIX.len())
+                .is_some_and(|prefix| prefix.eq_ignore_ascii_case(SERIAL_NUMBER_PREFIX))
         })
 }
 
@@ -90,9 +91,11 @@ pub fn scan_flexpad_devices() -> Vec<FlexPadDeviceInfo> {
             std::thread::sleep(Duration::from_millis(PORT_SETTLE_MS));
             let _ = port.clear(serialport::ClearBuffer::All);
 
-            if port.write_all(b"GET_DEVICE_INFO\n").is_ok()
+            if port
+                .write_all(format!("{GET_DEVICE_INFO}\n").as_bytes())
+                .is_ok()
                 && let Some(response) = read_line_from_port(&mut port, Duration::from_millis(600))
-                && response.contains("DEVICE_INFO:FlexPad")
+                && response.contains(&format!("{DEVICE_INFO_PREFIX}{PRODUCT_NAME}"))
             {
                 devices.push(parse_device_info(port_name, &response));
             }
@@ -105,9 +108,10 @@ pub fn parse_device_info(port_name: String, response: &str) -> FlexPadDeviceInfo
     let parts: Vec<&str> = response.trim().split(',').map(str::trim).collect();
     FlexPadDeviceInfo {
         port_name,
-        device_id: parts
-            .get(1)
-            .map_or_else(|| "FlexPad-Unknown".to_string(), |id| id.to_string()),
+        device_id: parts.get(1).map_or_else(
+            || format!("{SERIAL_NUMBER_PREFIX}Unknown"),
+            |id| id.to_string(),
+        ),
         firmware_version: parts.get(2).map(|version| version.to_string()),
         protocol_version: parts
             .get(3)
@@ -130,7 +134,7 @@ pub fn connect_to_port(port_name: &str) -> Result<Connection, String> {
 }
 
 pub fn fetch_config_from_device(connection: &Connection) -> Result<String, String> {
-    connection.request("GET_CONFIG", |response| {
+    connection.request(GET_CONFIG, |response| {
         response
             .strip_prefix(CONFIG_DATA_PREFIX)
             .map(|json| Ok(json.trim().to_string()))
@@ -138,17 +142,28 @@ pub fn fetch_config_from_device(connection: &Connection) -> Result<String, Strin
 }
 
 pub fn reboot_to_bootloader(connection: &Connection) {
-    let _ = connection.request("REBOOT_BOOTLOADER", |response| {
-        response.starts_with("REBOOTING:").then_some(Ok(()))
+    let _ = connection.request(REBOOT_BOOTLOADER, |response| {
+        response.starts_with(REBOOTING_PREFIX).then_some(Ok(()))
     });
 }
 
+pub fn check_config_size(json_config: &str) -> Result<(), String> {
+    if json_config.len() > MAX_CONFIG_SIZE {
+        // Same reason the firmware reports, so the message matches the protocol description.
+        return Err(i18n::format_text(
+            texts::ERROR_CONFIG_REJECTED,
+            &[("reason", "too_large")],
+        ));
+    }
+    Ok(())
+}
+
 pub fn set_config_to_device(connection: &Connection, json_config: &str) -> Result<(), String> {
-    connection.request(&format!("SET_CONFIG:{json_config}"), |response| {
-        if response == "CONFIG_SAVED" {
+    connection.request(&format!("{SET_CONFIG_PREFIX}{json_config}"), |response| {
+        if response == CONFIG_SAVED {
             return Some(Ok(()));
         }
-        response.strip_prefix("CONFIG_ERROR:").map(|reason| {
+        response.strip_prefix(CONFIG_ERROR_PREFIX).map(|reason| {
             Err(i18n::format_text(
                 texts::ERROR_CONFIG_REJECTED,
                 &[("reason", reason)],
@@ -168,10 +183,10 @@ pub enum MacroTestResult {
 
 pub fn parse_macro_response(response: &str) -> Option<MacroTestResult> {
     match response {
-        "MACRO_QUEUED" => Some(MacroTestResult::Queued),
-        "MACRO_ERROR:busy" => Some(MacroTestResult::Busy),
+        MACRO_QUEUED => Some(MacroTestResult::Queued),
+        MACRO_BUSY => Some(MacroTestResult::Busy),
         _ => response
-            .strip_prefix("MACRO_ERROR:")
+            .strip_prefix(MACRO_ERROR_PREFIX)
             .map(|reason| MacroTestResult::Rejected(reason.to_string())),
     }
 }
@@ -180,7 +195,7 @@ pub fn run_macro_on_device(
     connection: &Connection,
     function_json: &str,
 ) -> Result<MacroTestResult, String> {
-    connection.request(&format!("RUN_MACRO:{function_json}"), |response| {
+    connection.request(&format!("{RUN_MACRO_PREFIX}{function_json}"), |response| {
         parse_macro_response(response).map(Ok)
     })
 }
@@ -324,6 +339,20 @@ mod tests {
         assert_eq!(
             read_line_from_port(&mut port, TIMEOUT).as_deref(),
             Some("DEVICE_INFO:Flex")
+        );
+    }
+
+    // Configuration size
+
+    #[test]
+    fn configs_larger_than_the_firmware_accepts_are_rejected_before_sending() {
+        assert_eq!(check_config_size(&"x".repeat(MAX_CONFIG_SIZE)), Ok(()));
+        assert_eq!(
+            check_config_size(&"x".repeat(MAX_CONFIG_SIZE + 1)),
+            Err(i18n::format_text(
+                texts::ERROR_CONFIG_REJECTED,
+                &[("reason", "too_large")]
+            ))
         );
     }
 }

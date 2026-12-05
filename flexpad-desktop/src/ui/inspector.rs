@@ -3,11 +3,12 @@ use crate::components::{self, Component, Function, Parameter, ParameterKind, Pin
 use crate::constants::{FIRMWARE_PINS, MEDIA_ACTIONS, PRESETS};
 use crate::i18n::{format_text, text as tr};
 use crate::keys::{self, KEYS, KeyboardLayout};
-use crate::macros::{Macro, MacroAction};
+use crate::macros::{self, Macro, MacroAction};
 use crate::profile::Tile;
 use crate::texts;
 use crate::ui::choice::Choice;
 use crate::ui::label_button;
+use flexpad_shared::components::parameters;
 use iced::widget::{Column, button, checkbox, column, container, pick_list, row, text, text_input};
 use iced::{Element, Length};
 
@@ -18,8 +19,8 @@ const NUMBER_CHOICES: &[u32] = &[
     0, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1250, 1500,
     2000,
 ];
-const LONG_PRESS_PARAMETERS: &[&str] = &["long_press_ms"];
-const REPEAT_PARAMETERS: &[&str] = &["repeat_delay_ms", "repeat_interval_ms"];
+const LONG_PRESS_PARAMETERS: &[&str] = &[parameters::LONG_PRESS_MS];
+const REPEAT_PARAMETERS: &[&str] = &[parameters::REPEAT_DELAY_MS, parameters::REPEAT_INTERVAL_MS];
 
 // Inspector
 
@@ -363,10 +364,10 @@ fn view_macro_editor<'a>(
         .on_input(Message::MacroDelayChanged)
         .width(60)
         .padding(4);
-    let add_delay_btn = label_button(tr(texts::MACRO_DELAY)).on_press(Message::AddMacroAction(
-        target(),
-        MacroAction::Delay(app.ui.macro_delay_input.parse().unwrap_or(50)),
-    ));
+    let add_delay_btn = label_button(tr(texts::MACRO_DELAY)).on_press_maybe(
+        macros::parse_delay(&app.ui.macro_delay_input)
+            .map(|ms| Message::AddMacroAction(target(), MacroAction::Delay(ms))),
+    );
     let delay_row = row![delay_input, add_delay_btn].spacing(4);
 
     let media_choices: Vec<Choice<&'static str>> = MEDIA_ACTIONS

@@ -4,6 +4,7 @@ use crate::constants;
 use crate::i18n::format_text;
 use crate::keys;
 use crate::texts;
+use flexpad_shared::protocol::MAX_DELAY_MS;
 
 // Constants
 
@@ -90,6 +91,12 @@ pub fn media(name: &str) -> Macro {
     Macro {
         actions: vec![MacroAction::Media(name.to_string())],
     }
+}
+
+// Delays
+
+pub fn parse_delay(input: &str) -> Option<u32> {
+    input.trim().parse().ok().filter(|&ms| ms <= MAX_DELAY_MS)
 }
 
 // Legacy strings
@@ -255,5 +262,18 @@ mod tests {
                 MacroAction::Delay(10),
             ]
         );
+    }
+
+    // Delays
+
+    #[test]
+    fn delays_must_be_numbers_up_to_the_firmware_limit() {
+        assert_eq!(parse_delay("50"), Some(50));
+        assert_eq!(parse_delay(" 0 "), Some(0));
+        assert_eq!(parse_delay("60000"), Some(MAX_DELAY_MS));
+        assert_eq!(parse_delay("60001"), None);
+        assert_eq!(parse_delay("5O"), None);
+        assert_eq!(parse_delay(""), None);
+        assert_eq!(parse_delay("-1"), None);
     }
 }
