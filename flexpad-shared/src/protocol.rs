@@ -43,6 +43,8 @@ pub const LEFT: &str = "LEFT";
 // Limits
 
 pub const MAX_CONFIG_SIZE: usize = 16 * 1024;
+// A full configuration plus room for the command or response prefix and a line ending.
+pub const MAX_LINE_LENGTH: usize = MAX_CONFIG_SIZE + 64;
 pub const MAX_DELAY_MS: u32 = 60_000;
 
 #[cfg(test)]
@@ -52,6 +54,13 @@ mod tests {
     #[test]
     fn serial_numbers_start_with_the_product_name() {
         assert_eq!(SERIAL_NUMBER_PREFIX, format!("{PRODUCT_NAME}-"));
+    }
+
+    #[test]
+    fn lines_fit_a_full_configuration() {
+        let prefix = SET_CONFIG_PREFIX.len().max(CONFIG_DATA_PREFIX.len());
+
+        assert!(MAX_LINE_LENGTH >= prefix + MAX_CONFIG_SIZE + "\r\n".len());
     }
 
     #[test]

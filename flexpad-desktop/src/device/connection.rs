@@ -11,14 +11,14 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use super::serial::Port;
 use crate::{i18n, texts};
 use flexpad_shared::protocol::{
-    ENCODER_EVENT, ERROR_PREFIX, EVENT_PREFIX, LEFT, PIN_EVENT, PRESSED, RELEASED, RIGHT,
+    ENCODER_EVENT, ERROR_PREFIX, EVENT_PREFIX, LEFT, MAX_LINE_LENGTH, PIN_EVENT, PRESSED, RELEASED,
+    RIGHT,
 };
 
 // Constants
 
 pub const READ_TIMEOUT: Duration = Duration::from_millis(20);
 const RESPONSE_TIMEOUT: Duration = Duration::from_millis(2000);
-const MAX_LINE_LENGTH: usize = 20 * 1024;
 const READ_BUFFER_SIZE: usize = 1024;
 
 static NEXT_CONNECTION_ID: AtomicU64 = AtomicU64::new(1);

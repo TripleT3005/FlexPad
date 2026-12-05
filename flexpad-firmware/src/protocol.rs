@@ -1,7 +1,7 @@
 use core::fmt::{self, Write};
 
 use crate::buttons::Edge;
-use crate::config::{ConfigError, MAX_CONFIG_SIZE};
+use crate::config::ConfigError;
 use crate::encoder::Direction;
 use crate::macros::{MacroBuffer, MacroError};
 use flexpad_shared::protocol::{
@@ -13,8 +13,7 @@ use flexpad_shared::protocol::{
 
 // Constants
 
-pub use flexpad_shared::protocol::PRODUCT_NAME;
-pub const MAX_LINE_LENGTH: usize = MAX_CONFIG_SIZE + 64;
+pub use flexpad_shared::protocol::{MAX_LINE_LENGTH, PRODUCT_NAME};
 pub const EMPTY_CONFIG: &str = "{}";
 
 // Line reading
