@@ -22,7 +22,7 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 #### Geändert
 - Die Lizenzdatei der Firmware nennt keine Komponenten mehr, die nur beim Bauen verwendet werden.
 
-## [1.5.0] – 2026-11-26
+## [1.5.0] - 2026-11-26
 
 ### English
 
@@ -36,7 +36,7 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 - Langes Drücken für Taster und den Drucktaster eines Encoders (Funktion `long_press`, Zeit `long_press_ms`, 200–2000 ms, Standard 500). Mit Makro für langes Drücken läuft das kurze Drücken beim Loslassen und das lange, sobald die Zeit erreicht ist; ohne löst ein Taster wie bisher sofort beim Drücken aus.
 - Wiederholen beim Halten (`repeat`, `repeat_delay_ms` 100–2000 ms, Standard 500, `repeat_interval_ms` 20–1000 ms, Standard 100): Das Makro eines Tasters läuft immer wieder, bis er losgelassen wird, z. B. für Lautstärke oder Pfeiltasten. Wiederholen gilt nur ohne Makro für langes Drücken.
 
-## [1.4.0] – 2026-11-25
+## [1.4.0] - 2026-11-25
 
 ### English
 
@@ -48,7 +48,7 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 #### Neu
 - Kippschalter (Art `switch`): ein Makro beim Einschalten und eines beim Ausschalten, entprellt wie ein Taster. Beim Start merkt sich die Firmware nur die Stellung und führt kein Makro aus.
 
-## [1.3.0] – 2026-11-24
+## [1.3.0] - 2026-11-24
 
 ### English
 
@@ -66,7 +66,7 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 #### Geändert
 - Die Tastaturlayouts entstehen aus den Dateien im Ordner `layouts`; Englisch (US) und Deutsch tippen genau wie bisher.
 
-## [1.2.1] – 2026-11-24
+## [1.2.1] - 2026-11-24
 
 ### English
 
@@ -78,7 +78,7 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 #### Neu
 - Jedes Firmware-Release enthält eine Datei mit den Lizenzen aller Fremdkomponenten.
 
-## [1.2.0] – 2026-11-01
+## [1.2.0] - 2026-11-01
 
 ### English
 

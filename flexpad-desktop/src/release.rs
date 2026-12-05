@@ -16,7 +16,6 @@ mod tests {
     const MACOS_INFO: &str = include_str!("../../installer/macos/Info.plist");
     const RELEASE_WORKFLOW: &str = include_str!("../../.github/workflows/release.yml");
     const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
-    const LAST_SHARED_VERSION: &str = "1.1.0";
     const UNRELEASED: &str = "Unreleased";
 
     // Helpers
@@ -42,10 +41,6 @@ mod tests {
             .lines()
             .filter_map(|line| line.strip_prefix("## [")?.split_once(']'))
             .map(|(name, _)| name)
-    }
-
-    fn newest_changelog_version(changelog: &str) -> Option<&str> {
-        changelog_headings(changelog).find(|&name| name != UNRELEASED)
     }
 
     fn changelog_section<'a>(changelog: &'a str, version: &str) -> Option<&'a str> {
@@ -93,31 +88,11 @@ mod tests {
     // App
 
     #[test]
-    fn newest_app_changelog_section_has_the_app_version() {
-        assert_eq!(newest_changelog_version(APP_CHANGELOG), Some(APP_VERSION));
-        assert_both_languages(changelog_section(APP_CHANGELOG, APP_VERSION).unwrap_or_default());
-    }
-
-    #[test]
     fn app_changelog_keeps_unreleased_on_top() {
         assert_unreleased_is_valid(APP_CHANGELOG);
     }
 
     // Firmware
-
-    #[test]
-    fn newest_firmware_changelog_section_has_the_firmware_version() {
-        let version = package_version(FIRMWARE_MANIFEST).expect("firmware version");
-        match newest_changelog_version(FIRMWARE_CHANGELOG) {
-            Some(newest) => {
-                assert_eq!(newest, version);
-                assert_both_languages(
-                    changelog_section(FIRMWARE_CHANGELOG, version).unwrap_or_default(),
-                );
-            }
-            None => assert_eq!(version, LAST_SHARED_VERSION),
-        }
-    }
 
     #[test]
     fn firmware_changelog_keeps_unreleased_on_top() {
@@ -233,7 +208,8 @@ mod tests {
                 "spec: installer/linux/flexpad.spec",
                 "replacements: APP_URL=${{ env.REPOSITORY_URL }}",
                 r#"sed "s|APP_URL|$REPOSITORY_URL|" installer/linux/copyright"#,
-                r#"sed "s/APP_VERSION/$VERSION/g" installer/macos/Info.plist"#,
+                "uses: TripleT3005/TripleT3005/actions/macos-app@main",
+                "version: ${{ env.VERSION }}",
                 "uses: TripleT3005/TripleT3005/actions/publish-release@main",
             ],
         );
@@ -269,20 +245,14 @@ mod tests {
         let manifest =
             "[package]\nname = \"x\"\nversion = \"1.2.3\"\n\n[dependencies]\nversion = \"9\"\n";
         let changelog =
-            "# Changelog\n\n## [1.2.3] – 2026-01-01\n\ntext\n\n## [1.2.2] – 2025-12-01\n\nold\n";
-        let with_unreleased = "# Changelog\n\n## [Unreleased]\n\nnew\n\n## [1.2.3] – 2026-01-01\n";
+            "# Changelog\n\n## [1.2.3] - 2026-01-01\n\ntext\n\n## [1.2.2] - 2025-12-01\n\nold\n";
+        let with_unreleased = "# Changelog\n\n## [Unreleased]\n\nnew\n\n## [1.2.3] - 2026-01-01\n";
 
         assert_eq!(package_version(manifest), Some("1.2.3"));
-        assert_eq!(newest_changelog_version(changelog), Some("1.2.3"));
-        assert_eq!(newest_changelog_version(with_unreleased), Some("1.2.3"));
-        assert_eq!(
-            newest_changelog_version("# Changelog\n\n## [Unreleased]\n"),
-            None
-        );
         assert_eq!(changelog_section(with_unreleased, UNRELEASED), Some("new"));
         assert_eq!(
             changelog_section(changelog, "1.2.3"),
-            Some("– 2026-01-01\n\ntext")
+            Some("- 2026-01-01\n\ntext")
         );
         assert_eq!(changelog_section(changelog, "0.9.0"), None);
         assert!(contains_version_literal("AppVersion=1.2.3"));

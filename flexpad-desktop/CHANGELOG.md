@@ -19,6 +19,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Fixed
 - A pre-release of the app (e.g. 1.9.0-beta.1) now shows the update notice for the final release of the same version.
+- The `.rpm` marks the license texts as licenses, so they stay installed on systems that skip documentation.
 
 ### Deutsch
 
@@ -33,8 +34,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Behoben
 - Eine Vorabversion der App (z. B. 1.9.0-beta.1) zeigt jetzt den Update-Hinweis für das fertige Release derselben Version.
+- Das `.rpm` kennzeichnet die Lizenztexte als Lizenzen, sodass sie auch auf Systemen installiert bleiben, die keine Dokumentation installieren.
 
-## [1.8.0] – 2026-11-26
+## [1.8.0] - 2026-11-26
 
 ### English
 
@@ -50,7 +52,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Neuer Parameter **Repeat while held** (Beim Halten wiederholen) für Taster und den Drucktaster des Encoders: Das Makro läuft nach **Repeat after (ms)** alle **Repeat every (ms)** erneut, bis der Taster losgelassen wird, z. B. für Lautstärke oder Pfeiltasten. Er ist ausgeblendet, solange langes Drücken ein Makro hat.
 - Beides braucht Firmware 1.5.0 oder neuer, die die App mit **Update firmware** installiert. Eigene Bauteil-Definitionen können `long_press` und die neuen Parameter nutzen.
 
-## [1.7.1] – 2026-11-26
+## [1.7.1] - 2026-11-26
 
 ### English
 
@@ -64,7 +66,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Lange Meldungen in der Statusleiste brechen in eine zweite Zeile um, statt die Sprachauswahl, „Check for updates“ und die Versionsnummer zusammenzudrücken.
 - Die Geräteauswahl ist so breit wie die Gerätenamen, ein Name wie `FlexPad-14C19F46A1DC (COM3)` bricht also nicht mehr auf zwei Zeilen um.
 
-## [1.7.0] – 2026-11-25
+## [1.7.0] - 2026-11-25
 
 ### English
 
@@ -80,7 +82,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Der Verdrahtungstest zeigt das Umlegen eines Kippschalters in der Statusleiste, z. B. „Switch on GPIO 5 turned off – Light“.
 - Eigene Bauteil-Definitionen können die neue Art `switch` nutzen.
 
-## [1.6.0] – 2026-11-25
+## [1.6.0] - 2026-11-25
 
 ### English
 
@@ -102,7 +104,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Geändert
 - Die Profil-Aktionen liegen jetzt in einem Menü **Profile** am Ende der Profilzeile: Neues Profil, Profil speichern, Importieren, Exportieren und Profilordner öffnen.
 
-## [1.5.0] – 2026-11-25
+## [1.5.0] - 2026-11-25
 
 ### English
 
@@ -114,7 +116,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Neu
 - Bauteile sind in JSON-Dateien beschrieben. Eigene Definitionen im Ordner `components` neben den Einstellungen erscheinen unter **Add Tile**, z. B. ein anderes Encoder-Modell mit anderen Standardwerten oder ein Encoder ohne Drucktaster; siehe `docs/components.md`.
 
-## [1.4.0] – 2026-11-24
+## [1.4.0] - 2026-11-24
 
 ### English
 
@@ -134,7 +136,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Geändert
 - Enthält Firmware 1.3.0, die für die neuen Layouts nötig ist.
 
-## [1.3.0] – 2026-11-24
+## [1.3.0] - 2026-11-24
 
 ### English
 
@@ -154,7 +156,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Geändert
 - Die Zeilen oben im Fenster brechen um, statt Schaltflächen zusammenzudrücken, wenn Texte lang sind oder das Fenster schmal ist.
 
-## [1.2.3] – 2026-11-24
+## [1.2.3] - 2026-11-24
 
 ### English
 
@@ -174,7 +176,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Enthält Firmware 1.2.1.
 - Fremdkomponenten aktualisiert: ureq 3.5.2.
 
-## [1.2.2] – 2026-11-01
+## [1.2.2] - 2026-11-01
 
 ### English
 
@@ -186,7 +188,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Behoben
 - Neue App-Versionen werden auch dann auf Discord angekündigt, wenn nicht gleichzeitig eine neue Firmware erscheint.
 
-## [1.2.1] – 2026-11-01
+## [1.2.1] - 2026-11-01
 
 ### English
 
@@ -198,7 +200,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Geändert
 - App, Setup und Pakete beziehen ihr Icon in jeder Größe aus einer einzigen Logo-Datei; es sieht aus wie bisher.
 
-## [1.2.0] – 2026-11-01
+## [1.2.0] - 2026-11-01
 
 ### English
 
@@ -214,7 +216,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Der Verbindungsstatus in der Statusleiste ist ein farbiger Punkt statt eines Emojis, und die Pfeile der Funktionsliste erscheinen unter Windows nicht mehr als blaue Emojis.
 - App und Firmware haben eigene Versionsnummern und Release-Notizen. Der Hinweis auf eine veraltete Firmware vergleicht das Gerät mit der in die App eingebauten Firmware, und ein Gerät mit neuerem Protokoll, als die App versteht, bittet um ein Update der App.
 
-## [1.1.0] – 2026-11-01
+## [1.1.0] - 2026-11-01
 
 ### English
 
@@ -242,7 +244,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Auswahllisten sehen nicht mehr kurz kaputt aus, wenn sich ihr Inhalt ändert: Das Fenster wird wieder mit der Grafikkarte gezeichnet, Software-Zeichnen bleibt als Rückfall.
 - „Advanced View“ klebt nicht mehr am Titel „Tile Inspector“.
 
-## [1.0.0] – 2026-11-01
+## [1.0.0] - 2026-11-01
 
 ### English
 
@@ -274,7 +276,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Der Konfigurator zeichnet sein Fenster per Software statt über die Grafikkarte und nutzt rund ein Drittel weniger Fremdpakete.
 - Der Konfigurator liest im Hintergrund ständig vom Gerät, sodass sich Ereignisse und Antworten auf Befehle nicht mehr in die Quere kommen; das Abziehen des Geräts wird sofort bemerkt.
 
-## [0.2.0] – 2026-10-31
+## [0.2.0] - 2026-10-31
 
 ### English
 
@@ -320,7 +322,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 #### Sicherheit
 - Dateinamen von Profilen bestehen nur aus Buchstaben, Ziffern, `-` und `_`. Ein Profilname mit `/`, `\` oder `..`, etwa von einem Gerät gelesen, kann nicht mehr außerhalb des Profilordners schreiben; Namen, die Windows nicht erlaubt, werden unter einem angepassten Dateinamen gespeichert.
 
-## [0.1.0] – 2026-10-31
+## [0.1.0] - 2026-10-31
 
 ### English
 

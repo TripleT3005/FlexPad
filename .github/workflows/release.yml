@@ -9,6 +9,7 @@ on:
       - assets/icons/**
       - installer/**
       - flexpad-desktop/Cargo.toml
+      - flexpad-desktop/Cargo.lock
       - flexpad-desktop/CHANGELOG.md
       - flexpad-desktop/build.rs
       - flexpad-desktop/src/flasher/**
@@ -48,6 +49,7 @@ jobs:
         with:
           manifest-path: flexpad-desktop/Cargo.toml
           changelog: flexpad-desktop/CHANGELOG.md
+          changelog-format: "true"
 
       - name: Read firmware version and check changelog
         id: firmware
@@ -56,6 +58,7 @@ jobs:
           manifest-path: flexpad-firmware/Cargo.toml
           changelog: flexpad-firmware/CHANGELOG.md
           tag-prefix: firmware-v
+          changelog-format: "true"
 
       - name: Check that a new firmware comes with a new app
         if: steps.firmware.outputs.exists == 'false' && steps.app.outputs.exists == 'true'
@@ -256,18 +259,21 @@ jobs:
 
       - name: Package
         if: runner.os != 'macOS'
-        run: |
-          name="FlexPad-$VERSION-${{ matrix.platform }}${{ matrix.suffix }}"
-          mkdir -p "dist/$name"
-          cp "flexpad-desktop/target/release/${{ matrix.binary }}" "dist/$name/${{ matrix.packaged }}"
-          cp LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md "dist/$name/"
-          cd dist
-          if [ "$RUNNER_OS" = Windows ]; then
-            7z a -tzip -bso0 "$name.zip" "$name"
-          else
-            tar -czf "$name.tar.gz" "$name"
-          fi
-          rm -r "$name"
+        uses: TripleT3005/TripleT3005/actions/archive@main
+        with:
+          name: FlexPad-${{ env.VERSION }}-${{ matrix.platform }}${{ matrix.suffix }}
+          files: |
+            flexpad-desktop/target/release/${{ matrix.binary }}=${{ matrix.packaged }}
+            LICENSE
+            THIRD-PARTY-LICENSES.txt
+            README.md
+            flexpad-desktop/CHANGELOG.md
+          required: |
+            ${{ matrix.packaged }}
+            LICENSE
+            THIRD-PARTY-LICENSES.txt
+            README.md
+            CHANGELOG.md
 
       - name: Stage Linux package files
         if: runner.os == 'Linux'
@@ -300,50 +306,30 @@ jobs:
           linked-binaries: usr/bin/flexpad
           glibc-max: ${{ env.GLIBC_MAX }}
           check-files: flexpad-desktop/target/release/flexpad
-
-      - name: Check Linux packages
-        if: runner.os == 'Linux'
-        env:
-          DEB: ${{ steps.linux-packages.outputs.deb }}
-          RPM: ${{ steps.linux-packages.outputs.rpm }}
-        run: |
-          dpkg-deb --info "$DEB"
-          rpm -qpi "$RPM"
-          rpm -qpR "$RPM" | grep -q 'libudev.so.1'
-          rpm -qlp "$RPM" | grep -q '^/usr/share/icons/hicolor/256x256/apps/flexpad.png$'
-          # The Ubuntu container image leaves out /usr/share/doc while this filter exists.
-          rm -f /etc/dpkg/dpkg.cfg.d/excludes
-          apt-get install -y "$DEB"
-          test -x /usr/bin/flexpad
-          test -s /usr/share/applications/flexpad.desktop
-          test -s /usr/share/doc/flexpad/THIRD-PARTY-LICENSES.txt
-          if ldd /usr/bin/flexpad | grep 'not found'; then
-            echo "::error::The installed app has missing libraries"
-            exit 1
-          fi
-          apt-get purge -y flexpad
+          required-files: |
+            /usr/bin/flexpad
+            /usr/share/applications/flexpad.desktop
+            /usr/share/icons/hicolor/256x256/apps/flexpad.png
+          license-files: |
+            /usr/share/doc/flexpad/LICENSE
+            /usr/share/doc/flexpad/THIRD-PARTY-LICENSES.txt
+            /usr/share/doc/flexpad/copyright
+          rpm-requires: libudev.so.1
+          install-test: "true"
 
       - name: Package macOS app
         if: runner.os == 'macOS'
-        run: |
-          name="FlexPad-$VERSION-${{ matrix.platform }}"
-          app="dist/$name/FlexPad.app"
-          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-          cp "flexpad-desktop/target/release/${{ matrix.binary }}" "$app/Contents/MacOS/FlexPad"
-          icons=$(find flexpad-desktop/target/release/build -path '*/out/FlexPad.icns')
-          if [ "$(printf '%s\n' "$icons" | grep -c .)" != 1 ]; then
-            echo "::error::Expected exactly one FlexPad.icns in the build output, found: ${icons:-none}"
-            exit 1
-          fi
-          cp "$icons" "$app/Contents/Resources/FlexPad.icns"
-          sed "s/APP_VERSION/$VERSION/g" installer/macos/Info.plist > "$app/Contents/Info.plist"
-          plutil -lint "$app/Contents/Info.plist"
-          codesign --force --deep --sign - "$app"
-          codesign --verify --deep --strict "$app"
-          cp LICENSE THIRD-PARTY-LICENSES.txt README.md flexpad-desktop/CHANGELOG.md "dist/$name/"
-          ln -s /Applications "dist/$name/Applications"
-          hdiutil create -volname FlexPad -srcfolder "dist/$name" -ov -format UDZO "dist/$name.dmg"
-          rm -r "dist/$name"
+        uses: TripleT3005/TripleT3005/actions/macos-app@main
+        with:
+          name: FlexPad-${{ env.VERSION }}-${{ matrix.platform }}
+          version: ${{ env.VERSION }}
+          executable: flexpad-desktop/target/release/${{ matrix.binary }}
+          icon: flexpad-desktop/target/release/build/**/out/FlexPad.icns
+          files: |
+            LICENSE
+            THIRD-PARTY-LICENSES.txt
+            README.md
+            flexpad-desktop/CHANGELOG.md
 
       - name: Build installer
         if: runner.os == 'Windows'
@@ -355,6 +341,14 @@ jobs:
           check-files: |
             dist/FlexPad-${{ env.VERSION }}-windows-x64-setup.exe
             flexpad-desktop/target/release/flexpad.exe
+
+      - name: Test installer
+        if: runner.os == 'Windows'
+        uses: TripleT3005/TripleT3005/actions/inno-setup-test@main
+        with:
+          installer: dist/FlexPad-${{ env.VERSION }}-windows-x64-setup.exe
+          tasks: desktopicon
+          all-users: "true"
 
       - uses: actions/upload-artifact@v7
         with:
