@@ -324,7 +324,7 @@ jobs:
           name: FlexPad-${{ env.VERSION }}-${{ matrix.platform }}
           version: ${{ env.VERSION }}
           executable: flexpad-desktop/target/release/${{ matrix.binary }}
-          icon: flexpad-desktop/target/release/build/*/out/FlexPad.icns
+          icon: flexpad-desktop/target/release/build/**/out/FlexPad.icns
           files: |
             LICENSE
             THIRD-PARTY-LICENSES.txt
