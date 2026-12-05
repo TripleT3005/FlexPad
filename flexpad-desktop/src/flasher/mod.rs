@@ -4,11 +4,12 @@ mod slip;
 
 pub use image::{FIRMWARE_VERSION, embedded_image};
 
-use image::FirmwareImage;
+use image::{FirmwareImage, Segment};
 
 use crate::device::{Connection, Port, is_flexpad_port, reboot_to_bootloader};
 use crate::{i18n, texts};
 use flexpad_shared::protocol::ESPRESSIF_USB_VENDOR_ID;
+use md5::{Digest, Md5};
 use rom::{FLASH_BLOCK_SIZE, Opcode, Request, Response};
 use std::io::{ErrorKind, Read, Write};
 use std::time::{Duration, Instant};
@@ -24,6 +25,8 @@ const SYNC_ATTEMPTS: usize = 10;
 const SYNC_DRAIN: Duration = Duration::from_millis(100);
 // esptool allows the same time; erasing large regions blocks the ROM for that long.
 const ERASE_TIMEOUT_PER_MEGABYTE: Duration = Duration::from_secs(30);
+// esptool allows the same time; the ROM reads the region back from flash to calculate the digest.
+const MD5_TIMEOUT_PER_MEGABYTE: Duration = Duration::from_secs(8);
 const PORT_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const OPEN_TIMEOUT: Duration = Duration::from_secs(3);
 const DOWNLOAD_PORT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -176,7 +179,7 @@ pub fn flash_image(
     for segment in image.segments() {
         rom.command(
             &Request::flash_begin(segment.data.len() as u32, segment.offset),
-            erase_timeout(segment.data.len()),
+            scaled_timeout(ERASE_TIMEOUT_PER_MEGABYTE, segment.data.len()),
         )?;
         for (sequence, block) in segment.data.chunks(FLASH_BLOCK_SIZE).enumerate() {
             rom.command(
@@ -186,14 +189,22 @@ pub fn flash_image(
             written += block.len();
             progress(FlashStage::Writing { written, total });
         }
+        rom.verify(&segment)?;
     }
 
     progress(FlashStage::Restarting);
     rom.restart()
 }
 
-fn erase_timeout(len: usize) -> Duration {
-    COMMAND_TIMEOUT + ERASE_TIMEOUT_PER_MEGABYTE.mul_f64(len as f64 / f64::from(1u32 << 20))
+fn scaled_timeout(per_megabyte: Duration, len: usize) -> Duration {
+    COMMAND_TIMEOUT + per_megabyte.mul_f64(len as f64 / f64::from(1u32 << 20))
+}
+
+fn hex_digest(data: &[u8]) -> String {
+    Md5::digest(data)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 // ROM connection
@@ -277,6 +288,26 @@ impl<'a, P: Read + Write> RomConnection<'a, P> {
         Err(i18n::text(texts::ERROR_BOOTLOADER_SILENT))
     }
 
+    // The ROM loader answers SPI_FLASH_MD5 with the digest as 32 hex digits.
+    fn verify(&mut self, segment: &Segment) -> Result<(), String> {
+        let request = Request::spi_flash_md5(segment.offset, segment.data.len() as u32);
+        let timeout = scaled_timeout(MD5_TIMEOUT_PER_MEGABYTE, segment.data.len());
+        let response = self.command(&request, timeout)?;
+        if response
+            .body
+            .eq_ignore_ascii_case(hex_digest(segment.data).as_bytes())
+        {
+            return Ok(());
+        }
+        Err(i18n::format_text(
+            texts::ERROR_COMMAND_FAILED,
+            &[
+                ("command", &format!("{:?}", request.opcode)),
+                ("reason", "the flash content differs from the image"),
+            ],
+        ))
+    }
+
     fn read_reg(&mut self, address: u32) -> Result<u32, String> {
         Ok(self
             .command(&Request::read_reg(address), COMMAND_TIMEOUT)?
@@ -330,6 +361,7 @@ mod tests {
         requests: Vec<u8>,
         synced: bool,
         corrupt_block: Option<u32>,
+        damaged_byte: Option<usize>,
     }
 
     impl SimulatedRom {
@@ -348,6 +380,7 @@ mod tests {
                 requests: Vec::new(),
                 synced: false,
                 corrupt_block: None,
+                damaged_byte: None,
             }
         }
 
@@ -356,8 +389,14 @@ mod tests {
         }
 
         fn respond(&mut self, opcode: u8, value: u32, status: u8, error: u8) {
-            let mut frame = vec![0x01, opcode, 4, 0];
+            self.respond_with(opcode, value, &[], status, error);
+        }
+
+        fn respond_with(&mut self, opcode: u8, value: u32, body: &[u8], status: u8, error: u8) {
+            let mut frame = vec![0x01, opcode];
+            frame.extend(((body.len() + 4) as u16).to_le_bytes());
             frame.extend(value.to_le_bytes());
+            frame.extend(body);
             frame.extend([status, error, 0, 0]);
             self.output.extend(slip::encode(&frame));
         }
@@ -396,11 +435,23 @@ mod tests {
                     if valid {
                         let start = self.write_offset.unwrap() as usize + sequence as usize * 0x400;
                         self.flash[start..start + len].copy_from_slice(block);
+                        if let Some(index) = self.damaged_byte
+                            && (start..start + len).contains(&index)
+                        {
+                            self.flash[index] ^= 0x01;
+                        }
                         self.next_sequence += 1;
                         (0, 0)
                     } else {
                         (0, 1)
                     }
+                }
+                0x13 => {
+                    let offset = Self::word(data, 0) as usize;
+                    let size = Self::word(data, 1) as usize;
+                    let digest = hex_digest(&self.flash[offset..offset + size]);
+                    self.respond_with(opcode, 0, digest.as_bytes(), 0, 0);
+                    return;
                 }
                 0x0A => (
                     self.registers
@@ -471,6 +522,13 @@ mod tests {
         assert_eq!(rom.registers[&RTC_CNTL_WDTCONFIG0_REG], RTC_WDT_CONFIG);
         assert_eq!(rom.registers[&RTC_CNTL_WDTWPROTECT_REG], 0);
         assert!(!rom.requests.contains(&0x04));
+        assert_eq!(
+            rom.requests
+                .iter()
+                .filter(|&&opcode| opcode == 0x13)
+                .count(),
+            image.segments().len()
+        );
         assert_eq!(stages.first(), Some(&FlashStage::Connecting));
         assert_eq!(stages.last(), Some(&FlashStage::Restarting));
         assert!(stages.contains(&FlashStage::Writing {
@@ -503,6 +561,28 @@ mod tests {
 
         assert_eq!(error, "FlashData failed: checksum mismatch (code 0x07)");
         assert!(!rom.requests.contains(&(Opcode::WriteReg as u8)));
+    }
+
+    #[test]
+    fn stops_when_the_flash_content_differs() {
+        let data = image::tests::test_image(0x1000);
+        let image = FirmwareImage::parse(&data).unwrap();
+        let mut rom = SimulatedRom::new();
+        rom.damaged_byte = Some(0x1_0123);
+
+        let error = flash_image(&mut rom, &image, &mut |_| {}).unwrap_err();
+
+        assert_eq!(
+            error,
+            "SpiFlashMd5 failed: the flash content differs from the image"
+        );
+        assert!(!rom.requests.contains(&(Opcode::WriteReg as u8)));
+    }
+
+    #[test]
+    fn hex_digest_matches_the_rfc_examples() {
+        assert_eq!(hex_digest(b""), "d41d8cd98f00b204e9800998ecf8427e");
+        assert_eq!(hex_digest(b"abc"), "900150983cd24fb0d6963f7d28e17f72");
     }
 
     #[test]

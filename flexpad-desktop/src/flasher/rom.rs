@@ -31,6 +31,7 @@ pub enum Opcode {
     ReadReg = 0x0A,
     SpiSetParams = 0x0B,
     SpiAttach = 0x0D,
+    SpiFlashMd5 = 0x13,
 }
 
 // Requests
@@ -96,6 +97,10 @@ impl Request {
         request
     }
 
+    pub fn spi_flash_md5(offset: u32, size: u32) -> Self {
+        Self::new(Opcode::SpiFlashMd5, &[offset, size, 0, 0])
+    }
+
     pub fn read_reg(address: u32) -> Self {
         Self::new(Opcode::ReadReg, &[address])
     }
@@ -125,10 +130,11 @@ pub fn checksum(data: &[u8]) -> u32 {
 
 // Responses
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Response {
     pub opcode: u8,
     pub value: u32,
+    pub body: Vec<u8>,
     pub status: u8,
     pub error: u8,
 }
@@ -141,10 +147,11 @@ impl Response {
         }
         let size = usize::from(u16::from_le_bytes([header[2], header[3]]));
         let data = rest.get(..size)?;
-        let status = &data[data.len().saturating_sub(ROM_STATUS_LEN)..];
+        let (body, status) = data.split_at(data.len().saturating_sub(ROM_STATUS_LEN));
         Some(Self {
             opcode: header[1],
             value: u32::from_le_bytes([header[4], header[5], header[6], header[7]]),
+            body: body.to_vec(),
             status: status.first().copied().unwrap_or(0),
             error: status.get(1).copied().unwrap_or(0),
         })
@@ -244,6 +251,10 @@ mod tests {
             words(&Request::write_reg(0x6000_80B0, 0x50D8_3AA1).data),
             [0x6000_80B0, 0x50D8_3AA1, 0xFFFF_FFFF, 0]
         );
+        assert_eq!(
+            words(&Request::spi_flash_md5(0x1_0000, 0x2345).data),
+            [0x1_0000, 0x2345, 0, 0]
+        );
     }
 
     // Responses
@@ -257,10 +268,22 @@ mod tests {
             Some(Response {
                 opcode: 0x0A,
                 value: 0x1234_5678,
+                body: Vec::new(),
                 status: 0,
                 error: 0,
             })
         );
+    }
+
+    #[test]
+    fn keeps_the_data_before_the_status_bytes() {
+        let mut frame = vec![0x01, 0x13, 0x24, 0x00, 0, 0, 0, 0];
+        frame.extend([b'a'; 32]);
+        frame.extend([0, 0, 0, 0]);
+        let response = Response::parse(&frame).unwrap();
+
+        assert_eq!(response.body, [b'a'; 32]);
+        assert_eq!(response.failure(), None);
     }
 
     #[test]
