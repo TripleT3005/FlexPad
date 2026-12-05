@@ -493,3 +493,26 @@ impl crate::device::Link for UnpluggedLink {
         false
     }
 }
+
+#[test]
+fn added_tiles_get_unique_ids() {
+    let mut app = test_app();
+    for _ in 0..3 {
+        app.handle_add_tile();
+    }
+    let ids: Vec<&str> = app.tiles.iter().map(|tile| tile.id.as_str()).collect();
+    assert_eq!(ids, ["tile_1", "tile_2", "tile_3"]);
+    assert_eq!(app.selected_tile_id.as_deref(), Some("tile_3"));
+
+    app.tiles.remove(0);
+    app.handle_add_tile();
+    assert_eq!(
+        app.tiles.last().map(|tile| tile.id.as_str()),
+        Some("tile_4")
+    );
+    app.handle_add_tile();
+    assert_eq!(
+        app.tiles.last().map(|tile| tile.id.as_str()),
+        Some("tile_5")
+    );
+}
