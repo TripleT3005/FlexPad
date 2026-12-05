@@ -13,6 +13,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Copying a profile twice no longer overwrites the first copy.
 - Loading the configuration from the device no longer overwrites a local profile of the same name that has different content; it is saved under a free name such as `Desk_2`.
 - Profiles, settings and the window position are written to a temporary file first, so a crash or power loss while saving no longer leaves a truncated file.
+- Profiles in the profile folder that were saved with a byte order mark (e.g. by an editor) can be opened again, like imported files.
 
 ### Deutsch
 
@@ -21,6 +22,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Ein zweites Kopieren eines Profils überschreibt die erste Kopie nicht mehr.
 - Das Laden der Konfiguration vom Gerät überschreibt kein lokales Profil gleichen Namens mit anderem Inhalt mehr; sie wird unter einem freien Namen wie `Desk_2` gespeichert.
 - Profile, Einstellungen und die Fensterposition werden zuerst in eine temporäre Datei geschrieben, sodass ein Absturz oder Stromausfall beim Speichern keine abgeschnittene Datei mehr hinterlässt.
+- Profile im Profilordner, die mit Byte-Order-Mark gespeichert wurden (z. B. von einem Editor), lassen sich wieder öffnen, wie importierte Dateien.
 
 ## [1.8.1] - 2026-12-05
 

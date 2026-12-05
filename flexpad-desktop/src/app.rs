@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 use crate::canvas;
 use crate::components::{self, Component};
 use crate::config::{
-    app_dirs, get_profiles_dir, load_profile_from_disk, load_user_settings, migrate_legacy_files,
-    profile_path,
+    app_dirs, load_user_settings, migrate_legacy_files, profile_path, profiles_dir,
+    read_profile_file,
 };
 use crate::constants::PRESETS;
 use crate::device::{Connection, DeviceEvent, FlexPadDeviceInfo, MacroTestResult, device_events};
@@ -282,7 +282,7 @@ impl FlexPadApp {
             .or_else(|| profiles.first().cloned());
 
         if let Some(item) = target_profile {
-            match load_profile_from_disk(&item.path) {
+            match read_profile_file(&item.path) {
                 Ok(loaded) => {
                     initial_profile = loaded;
                     initial_selected = Some(item);
@@ -476,7 +476,7 @@ impl FlexPadApp {
             Message::ImportProfile => return self.handle_import_profile(),
             Message::ExportProfile => return self.handle_export_profile(),
             Message::OpenProfilesFolder => {
-                if let Err(e) = file_dialog::open_folder(&get_profiles_dir()) {
+                if let Err(e) = file_dialog::open_folder(&profiles_dir()) {
                     self.status_message =
                         format_text(texts::MESSAGE_FOLDER_OPEN_FAILED, &[("error", &e)]);
                 }
