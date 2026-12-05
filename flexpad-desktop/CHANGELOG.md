@@ -10,6 +10,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Changed
 - The workspace redraws with less effort: the dot grid is only drawn again when the window size or theme changes, and the tiles are no longer copied for every redraw while dragging or highlighting.
+- On Windows, `flexpad.exe` no longer needs the Visual C++ Redistributable, because the C runtime is now built in.
 
 #### Fixed
 - Renaming a profile no longer loses it when saving under the new name fails; the old file is only removed after the new one has been saved.
@@ -27,6 +28,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Geändert
 - Die Arbeitsfläche wird sparsamer neu gezeichnet: Das Punktraster wird nur bei geänderter Fenstergröße oder anderem Farbschema neu erstellt, und die Kacheln werden beim Ziehen und Hervorheben nicht mehr bei jedem Neuzeichnen kopiert.
+- Unter Windows braucht `flexpad.exe` das Visual C++ Redistributable nicht mehr, weil die C-Laufzeit jetzt eingebaut ist.
 
 #### Behoben
 - Beim Umbenennen eines Profils geht es nicht mehr verloren, wenn das Speichern unter dem neuen Namen fehlschlägt; die alte Datei wird erst entfernt, wenn die neue gespeichert ist.

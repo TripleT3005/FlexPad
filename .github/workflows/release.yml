@@ -12,6 +12,7 @@ on:
       - flexpad-desktop/Cargo.lock
       - flexpad-desktop/CHANGELOG.md
       - flexpad-desktop/build.rs
+      - flexpad-desktop/.cargo/config.toml
       - flexpad-desktop/src/flasher/**
       - flexpad-firmware/**
       - flexpad-shared/**
