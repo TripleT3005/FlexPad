@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 
 use super::{FlexPadApp, Message, ProfileItem};
 use crate::config::{
-    export_profile, list_saved_profiles, load_profile_from_disk, profile_file_stem, profile_path,
-    read_profile_file, replace_profile_on_disk, save_profile_to_disk, unique_profile_name,
+    export_profile, list_saved_profiles, profile_file_stem, profile_path, read_profile_file,
+    replace_profile_on_disk, save_profile_to_disk, unique_profile_name,
 };
 use crate::file_dialog::{self, DialogError, DialogKind, DialogRequest, DialogResult};
 use crate::i18n::{format_text, text as tr};
@@ -14,7 +14,7 @@ impl FlexPadApp {
     // Profiles
 
     pub(super) fn handle_profile_selected(&mut self, item: ProfileItem) {
-        match load_profile_from_disk(&item.path) {
+        match read_profile_file(&item.path) {
             Ok(loaded) => {
                 self.keyboard_layout = loaded.keyboard_layout;
                 self.tiles = loaded.tiles;

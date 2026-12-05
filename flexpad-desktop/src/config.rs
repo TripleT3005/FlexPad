@@ -108,7 +108,7 @@ pub fn app_dirs() -> &'static AppDirs {
     })
 }
 
-pub fn get_profiles_dir() -> PathBuf {
+pub fn profiles_dir() -> PathBuf {
     let path = app_dirs().profiles();
     if !path.exists() {
         let _ = fs::create_dir_all(&path);
@@ -274,7 +274,7 @@ fn profile_path_in(dir: &Path, profile_name: &str) -> PathBuf {
 }
 
 pub fn save_profile_to_disk(config: &Profile) -> Result<PathBuf, String> {
-    save_profile_in(&get_profiles_dir(), config)
+    save_profile_in(&profiles_dir(), config)
 }
 
 fn save_profile_in(dir: &Path, config: &Profile) -> Result<PathBuf, String> {
@@ -290,7 +290,7 @@ fn save_profile_in(dir: &Path, config: &Profile) -> Result<PathBuf, String> {
 }
 
 pub fn replace_profile_on_disk(config: &Profile, old_path: &Path) -> Result<PathBuf, String> {
-    replace_profile_in(&get_profiles_dir(), config, old_path)
+    replace_profile_in(&profiles_dir(), config, old_path)
 }
 
 fn replace_profile_in(dir: &Path, config: &Profile, old_path: &Path) -> Result<PathBuf, String> {
@@ -319,11 +319,6 @@ fn device_profile_name_in(dir: &Path, requested: &str, config: &Profile) -> Stri
         };
         path.exists() && read_profile_file(&path).map_or(true, differs)
     })
-}
-
-pub fn load_profile_from_disk(file_path: &PathBuf) -> Result<Profile, String> {
-    let json_str = fs::read_to_string(file_path).map_err(|e| e.to_string())?;
-    profile::parse_profile(&json_str)
 }
 
 pub fn unique_profile_name(name: &str, is_taken: impl Fn(&str) -> bool) -> String {
