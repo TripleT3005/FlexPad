@@ -1,8 +1,15 @@
 use crate::profile::Tile;
 use crate::ui::inspector::pin_summary;
 use crate::{i18n, texts};
-use iced::widget::canvas::{self, Action, Canvas, Frame, Geometry, Path, Program, Stroke};
-use iced::{Element, Length, Point, Rectangle, Renderer, Size, Theme, mouse};
+use iced::widget::canvas::{self, Action, Cache, Canvas, Frame, Geometry, Path, Program, Stroke};
+use iced::{Color, Element, Length, Point, Rectangle, Renderer, Size, Theme, mouse};
+use std::cell::Cell;
+
+// Constants
+
+const TILE_SIZE: Size = Size::new(100.0, 60.0);
+const GRID_SPACING: f32 = 30.0;
+const DOT_RADIUS: f32 = 1.5;
 
 // Messages
 
@@ -15,15 +22,30 @@ pub enum CanvasMessage {
 
 // Program
 
-pub struct GridProgram {
-    pub tiles: Vec<Tile>,
-    pub selected_tile_id: Option<String>,
-    pub dragging_tile_id: Option<String>,
+pub struct GridProgram<'a> {
+    pub tiles: &'a [Tile],
+    pub selected_tile_id: Option<&'a str>,
+    pub dragging: bool,
     pub highlighted_tile_ids: Vec<String>,
 }
 
-impl Program<CanvasMessage> for GridProgram {
-    type State = ();
+#[derive(Default)]
+pub struct GridState {
+    dots: Cache,
+    dots_color: Cell<Option<Color>>,
+}
+
+impl GridProgram<'_> {
+    fn tile_at(&self, position: Point) -> Option<&Tile> {
+        self.tiles
+            .iter()
+            .rev()
+            .find(|tile| tile_bounds(tile).contains(position))
+    }
+}
+
+impl Program<CanvasMessage> for GridProgram<'_> {
+    type State = GridState;
 
     fn mouse_interaction(
         &self,
@@ -31,15 +53,13 @@ impl Program<CanvasMessage> for GridProgram {
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> mouse::Interaction {
-        if let Some(cursor_pos) = cursor.position_in(bounds) {
-            for tile in &self.tiles {
-                let rect = Rectangle::new(Point::new(tile.x, tile.y), Size::new(100.0, 60.0));
-                if rect.contains(cursor_pos) {
-                    return mouse::Interaction::Pointer;
-                }
-            }
+        if cursor
+            .position_in(bounds)
+            .is_some_and(|position| self.tile_at(position).is_some())
+        {
+            return mouse::Interaction::Pointer;
         }
-        if self.dragging_tile_id.is_some() {
+        if self.dragging {
             return mouse::Interaction::Grabbing;
         }
         mouse::Interaction::default()
@@ -57,38 +77,27 @@ impl Program<CanvasMessage> for GridProgram {
         match event {
             iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 if let Some(pos) = cursor_pos {
-                    let mut clicked_id = None;
-                    for tile in self.tiles.iter().rev() {
-                        let rect =
-                            Rectangle::new(Point::new(tile.x, tile.y), Size::new(100.0, 60.0));
-                        if rect.contains(pos) {
-                            clicked_id = Some(tile.id.clone());
-                            break;
-                        }
-                    }
+                    let clicked_id = self.tile_at(pos).map(|tile| tile.id.clone());
                     return Some(
                         Action::publish(CanvasMessage::SelectAndDrag(clicked_id)).and_capture(),
                     );
                 }
             }
             iced::Event::Mouse(mouse::Event::CursorMoved { .. }) => {
-                if self.dragging_tile_id.is_some()
+                if self.dragging
                     && let Some(pos) = cursor_pos
                 {
-                    let snap: f32 = 30.0;
-                    let new_x = (pos.x / snap).round() * snap;
-                    let new_y = (pos.y / snap).round() * snap;
                     return Some(
                         Action::publish(CanvasMessage::DragPosition(
-                            new_x.max(0.0),
-                            new_y.max(0.0),
+                            snap_to_grid(pos.x),
+                            snap_to_grid(pos.y),
                         ))
                         .and_capture(),
                     );
                 }
             }
             iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
-                if self.dragging_tile_id.is_some() =>
+                if self.dragging =>
             {
                 return Some(Action::publish(CanvasMessage::EndDrag).and_capture());
             }
@@ -99,37 +108,34 @@ impl Program<CanvasMessage> for GridProgram {
 
     fn draw(
         &self,
-        _state: &Self::State,
+        state: &Self::State,
         renderer: &Renderer,
         theme: &Theme,
         bounds: Rectangle,
         _cursor: iced::mouse::Cursor,
     ) -> Vec<Geometry> {
-        let mut frame = Frame::new(renderer, bounds.size());
-
         let colors = crate::theme::canvas_colors(theme);
-        frame.fill_rectangle(Point::ORIGIN, bounds.size(), colors.background);
 
-        let spacing: f32 = 30.0;
-        let dot_radius: f32 = 1.5;
-
-        let mut x = spacing;
-        while x < bounds.width {
-            let mut y = spacing;
-            while y < bounds.height {
-                frame.fill(&Path::circle(Point::new(x, y), dot_radius), colors.dots);
-                y += spacing;
-            }
-            x += spacing;
+        // The cache only notices size changes, so a theme switch has to clear it.
+        if state.dots_color.replace(Some(colors.dots)) != Some(colors.dots) {
+            state.dots.clear();
         }
+        let grid = state.dots.draw(renderer, bounds.size(), |frame| {
+            frame.fill_rectangle(Point::ORIGIN, bounds.size(), colors.background);
+            for x in grid_lines(bounds.width) {
+                for y in grid_lines(bounds.height) {
+                    frame.fill(&Path::circle(Point::new(x, y), DOT_RADIUS), colors.dots);
+                }
+            }
+        });
 
-        for tile in &self.tiles {
-            let rect_size = Size::new(100.0, 60.0);
+        let mut frame = Frame::new(renderer, bounds.size());
+        for tile in self.tiles {
             let rect_pos = Point::new(tile.x, tile.y);
 
-            let box_path = Path::rectangle(rect_pos, rect_size);
+            let box_path = Path::rectangle(rect_pos, TILE_SIZE);
 
-            let is_selected = self.selected_tile_id.as_ref() == Some(&tile.id);
+            let is_selected = self.selected_tile_id == Some(tile.id.as_str());
             let is_highlighted = self.highlighted_tile_ids.contains(&tile.id);
             let (box_color, border_color) = if is_highlighted {
                 (colors.highlighted, colors.highlighted_border)
@@ -172,28 +178,46 @@ impl Program<CanvasMessage> for GridProgram {
             frame.fill_text(text);
         }
 
-        vec![frame.into_geometry()]
+        vec![grid, frame.into_geometry()]
     }
 }
 
 // View
 
-pub fn view_canvas(
-    tiles: Vec<Tile>,
-    selected_tile_id: Option<String>,
-    dragging_tile_id: Option<String>,
+pub fn view_canvas<'a>(
+    tiles: &'a [Tile],
+    selected_tile_id: Option<&'a str>,
+    dragging: bool,
     highlighted_tile_ids: Vec<String>,
-) -> Element<'static, CanvasMessage> {
+) -> Element<'a, CanvasMessage> {
     Canvas::new(GridProgram {
         tiles,
         selected_tile_id,
-        dragging_tile_id,
+        dragging,
         highlighted_tile_ids,
     })
     .width(Length::Fill)
     .height(Length::Fill)
     .into()
 }
+
+// Geometry
+
+fn tile_bounds(tile: &Tile) -> Rectangle {
+    Rectangle::new(Point::new(tile.x, tile.y), TILE_SIZE)
+}
+
+fn snap_to_grid(position: f32) -> f32 {
+    ((position / GRID_SPACING).round() * GRID_SPACING).max(0.0)
+}
+
+fn grid_lines(length: f32) -> impl Iterator<Item = f32> {
+    (1..=u16::MAX)
+        .map(|index| f32::from(index) * GRID_SPACING)
+        .take_while(move |&position| position < length)
+}
+
+// Names
 
 fn shorten(name: &str) -> String {
     if name.chars().count() > 14 {
@@ -207,6 +231,23 @@ fn shorten(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Geometry
+
+    #[test]
+    fn grid_lines_start_one_spacing_in_and_stop_before_the_edge() {
+        assert_eq!(grid_lines(0.0).count(), 0);
+        assert_eq!(grid_lines(30.0).count(), 0);
+        assert_eq!(grid_lines(61.0).collect::<Vec<_>>(), [30.0, 60.0]);
+        assert_eq!(grid_lines(90.0).collect::<Vec<_>>(), [30.0, 60.0]);
+    }
+
+    #[test]
+    fn positions_snap_to_the_grid_and_stay_inside() {
+        assert_eq!(snap_to_grid(44.0), 30.0);
+        assert_eq!(snap_to_grid(46.0), 60.0);
+        assert_eq!(snap_to_grid(-20.0), 0.0);
+    }
 
     // Names
 

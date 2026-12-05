@@ -8,6 +8,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 ### English
 
+#### Changed
+- The workspace redraws with less effort: the dot grid is only drawn again when the window size or theme changes, and the tiles are no longer copied for every redraw while dragging or highlighting.
+
 #### Fixed
 - Renaming a profile no longer loses it when saving under the new name fails; the old file is only removed after the new one has been saved.
 - Copying a profile twice no longer overwrites the first copy.
@@ -18,6 +21,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - A profile that is too large for the device is rejected before sending with the reason `too_large` instead of a device error about a too long line.
 
 ### Deutsch
+
+#### Geändert
+- Die Arbeitsfläche wird sparsamer neu gezeichnet: Das Punktraster wird nur bei geänderter Fenstergröße oder anderem Farbschema neu erstellt, und die Kacheln werden beim Ziehen und Hervorheben nicht mehr bei jedem Neuzeichnen kopiert.
 
 #### Behoben
 - Beim Umbenennen eines Profils geht es nicht mehr verloren, wenn das Speichern unter dem neuen Namen fehlschlägt; die alte Datei wird erst entfernt, wenn die neue gespeichert ist.

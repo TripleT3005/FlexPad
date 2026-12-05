@@ -6,9 +6,9 @@ use iced::{Element, Length};
 
 pub fn view_workspace(app: &FlexPadApp) -> Element<'_, Message> {
     let canvas_view = canvas::view_canvas(
-        app.tiles.clone(),
-        app.selected_tile_id.clone(),
-        app.dragging_tile_id.clone(),
+        &app.tiles,
+        app.selected_tile_id.as_deref(),
+        app.dragging_tile_id.is_some(),
         app.ui.highlighted_tile_ids(),
     )
     .map(Message::CanvasEvent);
