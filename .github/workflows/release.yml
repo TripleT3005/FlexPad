@@ -9,6 +9,7 @@ on:
       - assets/icons/**
       - installer/**
       - flexpad-desktop/Cargo.toml
+      - flexpad-desktop/Cargo.lock
       - flexpad-desktop/CHANGELOG.md
       - flexpad-desktop/build.rs
       - flexpad-desktop/src/flasher/**
@@ -48,6 +49,7 @@ jobs:
         with:
           manifest-path: flexpad-desktop/Cargo.toml
           changelog: flexpad-desktop/CHANGELOG.md
+          changelog-format: "true"
 
       - name: Read firmware version and check changelog
         id: firmware
@@ -56,6 +58,7 @@ jobs:
           manifest-path: flexpad-firmware/Cargo.toml
           changelog: flexpad-firmware/CHANGELOG.md
           tag-prefix: firmware-v
+          changelog-format: "true"
 
       - name: Check that a new firmware comes with a new app
         if: steps.firmware.outputs.exists == 'false' && steps.app.outputs.exists == 'true'
