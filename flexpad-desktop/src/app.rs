@@ -603,7 +603,7 @@ impl FlexPadApp {
         let component = self
             .selected_component
             .unwrap_or_else(components::default_component);
-        let new_id = format!("tile_{}", uuid_short());
+        let new_id = next_tile_id(&self.tiles);
         let new_tile = Tile::new(
             component,
             new_id.clone(),
@@ -646,11 +646,11 @@ fn ready_message() -> String {
     format_text(texts::MESSAGE_READY, &[("button", &tr(texts::DEVICE_SCAN))])
 }
 
-fn uuid_short() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let start = SystemTime::now();
-    let since_epoch = start.duration_since(UNIX_EPOCH).unwrap_or_default();
-    format!("{:x}", since_epoch.subsec_nanos())
+fn next_tile_id(tiles: &[Tile]) -> String {
+    (tiles.len() + 1..)
+        .map(|number| format!("tile_{number}"))
+        .find(|id| tiles.iter().all(|tile| &tile.id != id))
+        .unwrap_or_default()
 }
 
 fn read_system_theme() -> Task<Message> {
