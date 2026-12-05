@@ -48,6 +48,14 @@ impl<T: Copy, const N: usize> Entries<T, N> {
     fn iter(&self) -> impl Iterator<Item = T> + '_ {
         self.items[..self.count].iter().flatten().copied()
     }
+
+    fn has_duplicate<K: PartialEq>(&self, key: impl Fn(T) -> K) -> bool {
+        self.iter().enumerate().any(|(index, item)| {
+            self.iter()
+                .skip(index + 1)
+                .any(|other| key(other) == key(item))
+        })
+    }
 }
 
 pub(super) struct Tile<'a> {
@@ -100,6 +108,12 @@ impl<'a> Tile<'a> {
             .any(|(name, _)| !functions.iter().any(|function| name.eq_str(function)))
         {
             return Err(ConfigError::UnknownFunction);
+        }
+        if self.pins.has_duplicate(|(name, _)| name) {
+            return Err(ConfigError::DuplicateRole);
+        }
+        if self.functions.has_duplicate(|(name, _)| name) {
+            return Err(ConfigError::DuplicateFunction);
         }
         Ok(())
     }

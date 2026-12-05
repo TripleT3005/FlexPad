@@ -204,6 +204,60 @@ fn supports_two_macros_on_every_pin() {
 }
 
 #[test]
+fn rejects_duplicate_functions_and_roles() {
+    let cases = [
+        (
+            r#"{"tiles":[{"kind":"button","pins":{"switch":4},"functions":{"press":"P:a","press":"P:b"}}]}"#,
+            ConfigError::DuplicateFunction,
+        ),
+        (
+            r#"{"tiles":[{"kind":"switch","pins":{"switch":4},"functions":{"on":"P:a","on":"P:b"}}]}"#,
+            ConfigError::DuplicateFunction,
+        ),
+        (
+            r#"{"tiles":[{"kind":"encoder","pins":{"a":15,"b":16},"functions":{"turn_left":"P:a","turn_left":"P:b"}}]}"#,
+            ConfigError::DuplicateFunction,
+        ),
+        (
+            r#"{"tiles":[{"kind":"button","pins":{"switch":4,"switch":5}}]}"#,
+            ConfigError::DuplicateRole,
+        ),
+    ];
+
+    for (json, error) in cases {
+        assert_eq!(parse(json).err(), Some(error), "{json}");
+    }
+}
+
+#[test]
+fn rejects_four_press_functions_on_every_pin() {
+    let tiles: Vec<String> = INPUT_PINS
+        .iter()
+        .map(|pin| format!(r#"{{"kind":"button","pins":{{"switch":{pin}}},"functions":{{"press":"P:a","press":"P:b","press":"P:c","press":"P:d"}}}}"#))
+        .collect();
+    let json = format!(r#"{{"format":2,"tiles":[{}]}}"#, tiles.join(","));
+
+    assert_eq!(parse(&json).err(), Some(ConfigError::DuplicateFunction));
+}
+
+#[test]
+fn rejects_more_macros_than_entries() {
+    let mut bindings = Bindings::new();
+    let value = FunctionValue::Object(br#"{"actions":[{"press":"KeyA"}]}"#);
+    for _ in 0..MAX_MACROS {
+        bindings
+            .add_macro(Some(Trigger::Press(4)), value, 4)
+            .unwrap();
+    }
+
+    assert_eq!(
+        bindings.add_macro(Some(Trigger::Press(4)), value, 4),
+        Err(ConfigError::MacrosTooLarge)
+    );
+    assert_eq!(bindings.len(), MAX_MACROS);
+}
+
+#[test]
 fn keeps_commas_and_escapes_in_text() {
     let bindings = parse(
         r#"{"format":2,"tiles":[{"kind":"button","pins":{"switch":7},"functions":{"press":{"actions":[{"text":"Hallo, Welt\n\"C:\\neu\""}]}}}]}"#,
@@ -729,6 +783,11 @@ fn encoders_fit_four_functions() {
 fn errors_have_protocol_text() {
     assert_eq!(ConfigError::InvalidJson(12).to_string(), "invalid_json:12");
     assert_eq!(ConfigError::UnusablePin(35).to_string(), "unusable_pin:35");
+    assert_eq!(
+        ConfigError::DuplicateFunction.to_string(),
+        "duplicate_function"
+    );
+    assert_eq!(ConfigError::DuplicateRole.to_string(), "duplicate_role");
     assert_eq!(
         ConfigError::InvalidParameter("debounce_ms").to_string(),
         "invalid_parameter:debounce_ms"

@@ -37,6 +37,8 @@ pub enum ConfigError {
     UnknownKind,
     UnknownRole,
     UnknownFunction,
+    DuplicateRole,
+    DuplicateFunction,
     InvalidParameter(&'static str),
     InvalidPin,
     UnusablePin(u8),
@@ -57,6 +59,8 @@ impl Display for ConfigError {
             ConfigError::UnknownKind => f.write_str("unknown_kind"),
             ConfigError::UnknownRole => f.write_str("unknown_role"),
             ConfigError::UnknownFunction => f.write_str("unknown_function"),
+            ConfigError::DuplicateRole => f.write_str("duplicate_role"),
+            ConfigError::DuplicateFunction => f.write_str("duplicate_function"),
             ConfigError::InvalidParameter(name) => write!(f, "invalid_parameter:{name}"),
             ConfigError::InvalidPin => f.write_str("invalid_pin"),
             ConfigError::UnusablePin(pin) => write!(f, "unusable_pin:{pin}"),
@@ -313,7 +317,11 @@ impl Bindings {
         if start == end {
             return Ok(());
         }
-        self.entries[self.count] = MacroEntry {
+        let entry = self
+            .entries
+            .get_mut(self.count)
+            .ok_or(ConfigError::MacrosTooLarge)?;
+        *entry = MacroEntry {
             trigger,
             start,
             end,
