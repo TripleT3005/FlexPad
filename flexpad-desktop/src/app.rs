@@ -11,12 +11,13 @@ use crate::config::{
 };
 use crate::constants::PRESETS;
 use crate::device::{Connection, DeviceEvent, FlexPadDeviceInfo, MacroTestResult, device_events};
-use crate::file_dialog::{self, DialogResult};
+use crate::file_dialog::DialogResult;
 use crate::flasher::{FlashEvent, FlashStage};
 use crate::i18n::{self, Language, format_text, text as tr};
 use crate::keys::KeyboardLayout;
 use crate::macros::{Macro, MacroAction, Preset};
 use crate::profile::{Profile, Tile};
+use crate::system_open;
 use crate::texts;
 use crate::theme;
 use crate::ui::header::{view_header, view_status_bar};
@@ -476,9 +477,11 @@ impl FlexPadApp {
             Message::ImportProfile => return self.handle_import_profile(),
             Message::ExportProfile => return self.handle_export_profile(),
             Message::OpenProfilesFolder => {
-                if let Err(e) = file_dialog::open_folder(&profiles_dir()) {
-                    self.status_message =
-                        format_text(texts::MESSAGE_FOLDER_OPEN_FAILED, &[("error", &e)]);
+                if let Err(e) = system_open::open(profiles_dir().as_os_str()) {
+                    self.status_message = format_text(
+                        texts::MESSAGE_FOLDER_OPEN_FAILED,
+                        &[("error", &e.to_string())],
+                    );
                 }
             }
             Message::ImportFileChosen(result) => self.handle_import_file_chosen(result),

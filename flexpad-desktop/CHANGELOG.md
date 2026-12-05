@@ -26,6 +26,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Security
 - On Windows, `flexpad.exe` loads the system DLLs it links against only from the Windows system folder, so a DLL with the same name placed next to the program (e.g. in the downloads folder) is no longer loaded.
+- On Windows, the graphics libraries that are loaded while the program runs (e.g. `vulkan-1.dll`, `dxcompiler.dll`) also come only from the Windows system folder, and “Open profile folder” and the link to a new version start the Explorer of the Windows folder instead of an `explorer.exe` placed next to the program.
 
 ### Deutsch
 
@@ -47,6 +48,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Sicherheit
 - Unter Windows lädt `flexpad.exe` die System-DLLs, gegen die es gelinkt ist, nur noch aus dem Windows-Systemordner; eine gleichnamige DLL neben dem Programm (z. B. im Download-Ordner) wird nicht mehr geladen.
+- Unter Windows kommen auch die Grafikbibliotheken, die erst während der Laufzeit geladen werden (z. B. `vulkan-1.dll`, `dxcompiler.dll`), nur noch aus dem Windows-Systemordner, und „Profilordner öffnen“ und der Hinweis auf eine neue Version starten den Explorer aus dem Windows-Ordner statt einer `explorer.exe` neben dem Programm.
 
 ## [1.8.1] - 2026-12-05
 
