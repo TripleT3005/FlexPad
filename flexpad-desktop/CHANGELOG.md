@@ -20,6 +20,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - A delay can only be added to a macro for whole numbers from 0 to 60000 ms; until now a typo silently became 50 ms and longer delays were rejected by the device together with the whole configuration.
 - A profile that is too large for the device is rejected before sending with the reason `too_large` instead of a device error about a too long line.
 
+#### Security
+- On Windows, `flexpad.exe` loads the system DLLs it links against only from the Windows system folder, so a DLL with the same name placed next to the program (e.g. in the downloads folder) is no longer loaded.
+
 ### Deutsch
 
 #### Geändert
@@ -33,6 +36,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Profile im Profilordner, die mit Byte-Order-Mark gespeichert wurden (z. B. von einem Editor), lassen sich wieder öffnen, wie importierte Dateien.
 - Eine Pause lässt sich nur noch mit ganzen Zahlen von 0 bis 60000 ms zu einem Makro hinzufügen; bisher wurde ein Tippfehler still zu 50 ms und längere Pausen lehnte das Gerät samt der ganzen Konfiguration ab.
 - Ein Profil, das zu groß für das Gerät ist, wird vor dem Senden mit dem Grund `too_large` abgelehnt statt mit einem Gerätefehler über eine zu lange Zeile.
+
+#### Sicherheit
+- Unter Windows lädt `flexpad.exe` die System-DLLs, gegen die es gelinkt ist, nur noch aus dem Windows-Systemordner; eine gleichnamige DLL neben dem Programm (z. B. im Download-Ordner) wird nicht mehr geladen.
 
 ## [1.8.1] - 2026-12-05
 

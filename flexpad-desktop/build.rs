@@ -58,6 +58,10 @@ fn main() {
     let path = out_dir.join("flexpad.res");
     fs::write(&path, resources()).expect("writing the resource file failed");
     println!("cargo:rustc-link-arg-bins={}", path.display());
+    // Static imports such as dwmapi.dll and uxtheme.dll are not KnownDLLs; without this flag the
+    // loader looks for them next to the exe first, e.g. in the downloads folder of the ZIP.
+    // 0x800 is LOAD_LIBRARY_SEARCH_SYSTEM32.
+    println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
 }
 
 // Firmware version

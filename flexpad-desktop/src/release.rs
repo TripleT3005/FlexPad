@@ -130,6 +130,15 @@ mod tests {
     }
 
     #[test]
+    fn executable_loads_its_dlls_only_from_system32() {
+        assert_contains_all(
+            BUILD_SCRIPT,
+            "build.rs",
+            &["cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800"],
+        );
+    }
+
+    #[test]
     fn installer_takes_version_and_address_from_the_release_workflow() {
         assert_contains_all(
             INSTALLER,
