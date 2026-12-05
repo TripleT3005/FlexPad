@@ -72,6 +72,8 @@ fn export_firmware_version() {
     let version = content
         .lines()
         .skip_while(|line| line.trim() != "[package]")
+        .skip(1)
+        .take_while(|line| !line.trim_start().starts_with('['))
         .find_map(|line| {
             line.trim()
                 .strip_prefix("version")?
