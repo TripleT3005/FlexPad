@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use super::{FlexPadApp, Message, ProfileItem};
 use crate::config::{
     export_profile, list_saved_profiles, load_profile_from_disk, profile_file_stem, profile_path,
-    read_profile_file, save_profile_to_disk, unique_profile_name,
+    read_profile_file, replace_profile_on_disk, save_profile_to_disk, unique_profile_name,
 };
 use crate::file_dialog::{self, DialogError, DialogKind, DialogRequest, DialogResult};
 use crate::i18n::{format_text, text as tr};
@@ -55,14 +55,13 @@ impl FlexPadApp {
 
         self.ui.pending_overwrite = false;
 
-        if let Some(selected) = &self.selected_profile
-            && selected.path != target_path
-            && selected.path.exists()
-        {
-            let _ = std::fs::remove_file(&selected.path);
-        }
-
-        match save_profile_to_disk(&self.current_profile()) {
+        let saved = match &self.selected_profile {
+            Some(selected) if selected.path != target_path && selected.path.exists() => {
+                replace_profile_on_disk(&self.current_profile(), &selected.path)
+            }
+            _ => save_profile_to_disk(&self.current_profile()),
+        };
+        match saved {
             Ok(path) => {
                 self.saved_profiles = load_profile_items();
                 self.selected_profile =
@@ -79,11 +78,12 @@ impl FlexPadApp {
     }
 
     pub(super) fn handle_new_profile(&mut self) {
-        let new_name = format!(
+        let copy_name = format!(
             "{}_{}",
             self.current_profile_name,
             tr(texts::PROFILE_COPY_SUFFIX)
         );
+        let new_name = unique_profile_name(&copy_name, |name| profile_path(name).exists());
         self.current_profile_name = new_name.clone();
         self.ui.pending_overwrite = false;
 

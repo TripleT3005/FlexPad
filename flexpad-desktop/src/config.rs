@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::io::Read;
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -116,6 +116,35 @@ pub fn get_profiles_dir() -> PathBuf {
     path
 }
 
+// Files
+
+pub fn write_atomically(path: &Path, contents: &[u8]) -> io::Result<()> {
+    let file_name = path
+        .file_name()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path without file name"))?;
+    let mut temp_name = std::ffi::OsString::from(".");
+    temp_name.push(file_name);
+    temp_name.push(format!(".{}.tmp", std::process::id()));
+    let temp_path = path.with_file_name(temp_name);
+    let result = fs::File::create(&temp_path)
+        .and_then(|mut file| {
+            file.write_all(contents)?;
+            file.sync_all()
+        })
+        .and_then(|()| fs::rename(&temp_path, path));
+    if result.is_err() {
+        let _ = fs::remove_file(&temp_path);
+    }
+    result
+}
+
+fn is_same_file(a: &Path, b: &Path) -> bool {
+    matches!(
+        (fs::canonicalize(a), fs::canonicalize(b)),
+        (Ok(a), Ok(b)) if a == b
+    )
+}
+
 // Migration
 
 pub fn legacy_dir(var: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
@@ -205,7 +234,7 @@ pub fn save_user_settings(settings: &UserSettings) {
         let _ = fs::create_dir_all(parent);
     }
     if let Ok(json) = serde_json::to_string_pretty(settings) {
-        let _ = fs::write(path, json);
+        let _ = write_atomically(&path, json.as_bytes());
     }
 }
 
@@ -237,21 +266,59 @@ pub fn profile_file_stem(profile_name: &str) -> String {
 }
 
 pub fn profile_path(profile_name: &str) -> PathBuf {
-    app_dirs()
-        .profiles()
-        .join(format!("{}.json", profile_file_stem(profile_name)))
+    profile_path_in(&app_dirs().profiles(), profile_name)
+}
+
+fn profile_path_in(dir: &Path, profile_name: &str) -> PathBuf {
+    dir.join(format!("{}.json", profile_file_stem(profile_name)))
 }
 
 pub fn save_profile_to_disk(config: &Profile) -> Result<PathBuf, String> {
-    let file_path = profile_path(&config.profile_name);
-    if file_path.parent() != Some(get_profiles_dir().as_path()) {
+    save_profile_in(&get_profiles_dir(), config)
+}
+
+fn save_profile_in(dir: &Path, config: &Profile) -> Result<PathBuf, String> {
+    let file_path = profile_path_in(dir, &config.profile_name);
+    if file_path.parent() != Some(dir) {
         return Err(i18n::text(texts::ERROR_INVALID_FILE_NAME));
     }
 
     let json_str = config.to_pretty_json()?;
-    fs::write(&file_path, json_str).map_err(|e| e.to_string())?;
+    write_atomically(&file_path, json_str.as_bytes()).map_err(|e| e.to_string())?;
 
     Ok(file_path)
+}
+
+pub fn replace_profile_on_disk(config: &Profile, old_path: &Path) -> Result<PathBuf, String> {
+    replace_profile_in(&get_profiles_dir(), config, old_path)
+}
+
+fn replace_profile_in(dir: &Path, config: &Profile, old_path: &Path) -> Result<PathBuf, String> {
+    let new_path = profile_path_in(dir, &config.profile_name);
+    // On case-insensitive file systems a rename that only changes the case points to the
+    // same file, so it is renamed first; removing the old path afterwards would remove both.
+    if old_path != new_path && is_same_file(old_path, &new_path) {
+        fs::rename(old_path, &new_path).map_err(|e| e.to_string())?;
+    }
+    let saved_path = save_profile_in(dir, config)?;
+    if old_path != saved_path && old_path.exists() && !is_same_file(old_path, &saved_path) {
+        let _ = fs::remove_file(old_path);
+    }
+    Ok(saved_path)
+}
+
+pub fn device_profile_name(requested: &str, config: &Profile) -> String {
+    device_profile_name_in(&app_dirs().profiles(), requested, config)
+}
+
+fn device_profile_name_in(dir: &Path, requested: &str, config: &Profile) -> String {
+    unique_profile_name(requested, |name| {
+        let path = profile_path_in(dir, name);
+        let differs = |existing: Profile| {
+            existing.keyboard_layout != config.keyboard_layout || existing.tiles != config.tiles
+        };
+        path.exists() && read_profile_file(&path).map_or(true, differs)
+    })
 }
 
 pub fn load_profile_from_disk(file_path: &PathBuf) -> Result<Profile, String> {
@@ -290,7 +357,7 @@ pub fn read_profile_file(path: &Path) -> Result<Profile, String> {
 
 pub fn export_profile(config: &Profile, path: &Path) -> Result<(), String> {
     let json = config.to_pretty_json()?;
-    fs::write(path, json).map_err(|error| error.to_string())
+    write_atomically(path, json.as_bytes()).map_err(|error| error.to_string())
 }
 
 pub fn list_saved_profiles() -> Vec<(String, PathBuf)> {
@@ -628,5 +695,103 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    // Files
+
+    fn file_names(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn named(name: &str) -> Profile {
+        Profile {
+            profile_name: name.to_string(),
+            ..Profile::default()
+        }
+    }
+
+    #[test]
+    fn atomic_writes_replace_the_file_and_leave_no_temp_file() {
+        let root = temp_dir("atomic");
+        let path = root.join("settings.json");
+        write(&path, "old");
+
+        write_atomically(&path, b"new").unwrap();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+        assert_eq!(file_names(&root), ["settings.json"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn failed_atomic_writes_keep_the_old_file() {
+        let root = temp_dir("atomic-fail");
+        let path = root.join("settings.json");
+        fs::create_dir_all(&path).unwrap();
+
+        assert!(write_atomically(&path, b"new").is_err());
+        assert!(path.is_dir());
+        assert_eq!(file_names(&root), ["settings.json"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn renaming_a_profile_saves_before_removing_the_old_file() {
+        let root = temp_dir("rename");
+        let old_path = save_profile_in(&root, &named("Desk")).unwrap();
+
+        let new_path = replace_profile_in(&root, &named("Office"), &old_path).unwrap();
+
+        assert_eq!(file_names(&root), ["Office.json"]);
+        assert_eq!(read_profile_file(&new_path).unwrap(), named("Office"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_rename_keeps_the_old_profile() {
+        let root = temp_dir("rename-fail");
+        let old_path = save_profile_in(&root, &named("Desk")).unwrap();
+        fs::create_dir_all(root.join("Office.json")).unwrap();
+
+        assert!(replace_profile_in(&root, &named("Office"), &old_path).is_err());
+        assert_eq!(read_profile_file(&old_path).unwrap(), named("Desk"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn renaming_only_the_case_keeps_the_profile() {
+        let root = temp_dir("rename-case");
+        let old_path = save_profile_in(&root, &named("Desk")).unwrap();
+
+        let new_path = replace_profile_in(&root, &named("desk"), &old_path).unwrap();
+
+        assert_eq!(file_names(&root), ["desk.json"]);
+        assert_eq!(read_profile_file(&new_path).unwrap(), named("desk"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn device_profiles_reuse_equal_profiles_and_never_replace_others() {
+        let root = temp_dir("device");
+        let device = named("Desk");
+
+        assert_eq!(device_profile_name_in(&root, "Desk", &device), "Desk");
+        save_profile_in(&root, &device).unwrap();
+        assert_eq!(device_profile_name_in(&root, "Desk", &device), "Desk");
+
+        let changed = Profile {
+            tiles: Vec::new(),
+            ..named("Desk")
+        };
+        assert_eq!(device_profile_name_in(&root, "Desk", &changed), "Desk_2");
+        save_profile_in(&root, &named("Desk_2")).unwrap();
+        assert_eq!(device_profile_name_in(&root, "Desk", &changed), "Desk_3");
+        fs::remove_dir_all(root).unwrap();
     }
 }

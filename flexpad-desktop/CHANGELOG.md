@@ -4,6 +4,24 @@ All notable changes to the FlexPad configurator (desktop app), grouped by versio
 
 Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `main`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt. Bis 1.1.0 erschienen App und Firmware gemeinsam, diese Abschnitte nennen daher auch Änderungen an der Firmware; seitdem hat die Firmware ihren eigenen [Changelog](../flexpad-firmware/CHANGELOG.md).
 
+## [Unreleased]
+
+### English
+
+#### Fixed
+- Renaming a profile no longer loses it when saving under the new name fails; the old file is only removed after the new one has been saved.
+- Copying a profile twice no longer overwrites the first copy.
+- Loading the configuration from the device no longer overwrites a local profile of the same name that has different content; it is saved under a free name such as `Desk_2`.
+- Profiles, settings and the window position are written to a temporary file first, so a crash or power loss while saving no longer leaves a truncated file.
+
+### Deutsch
+
+#### Behoben
+- Beim Umbenennen eines Profils geht es nicht mehr verloren, wenn das Speichern unter dem neuen Namen fehlschlägt; die alte Datei wird erst entfernt, wenn die neue gespeichert ist.
+- Ein zweites Kopieren eines Profils überschreibt die erste Kopie nicht mehr.
+- Das Laden der Konfiguration vom Gerät überschreibt kein lokales Profil gleichen Namens mit anderem Inhalt mehr; sie wird unter einem freien Namen wie `Desk_2` gespeichert.
+- Profile, Einstellungen und die Fensterposition werden zuerst in eine temporäre Datei geschrieben, sodass ein Absturz oder Stromausfall beim Speichern keine abgeschnittene Datei mehr hinterlässt.
+
 ## [1.8.1] - 2026-12-05
 
 ### English

@@ -2,7 +2,7 @@ use iced::{Point, Size};
 use serde::{Deserialize, Serialize};
 use std::fs;
 
-use crate::config::app_dirs;
+use crate::config::{app_dirs, write_atomically};
 
 // Constants
 
@@ -136,7 +136,7 @@ pub fn save_window_geometry(geometry: &WindowGeometry) {
         let _ = fs::create_dir_all(parent);
     }
     if let Ok(json) = serde_json::to_string_pretty(geometry) {
-        let _ = fs::write(path, json);
+        let _ = write_atomically(&path, json.as_bytes());
     }
 }
 

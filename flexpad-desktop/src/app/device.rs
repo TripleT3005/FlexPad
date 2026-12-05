@@ -4,7 +4,7 @@ use std::time::Instant;
 use super::profiles::load_profile_items;
 use super::{DeviceTask, FlexPadApp, HIGHLIGHT_DURATION, MacroTest, MacroTestState, Message};
 use crate::components;
-use crate::config::save_profile_to_disk;
+use crate::config::{device_profile_name, save_profile_to_disk};
 use crate::device::{
     Connection, DeviceEvent, FlexPadDeviceInfo, InputEvent, MacroTestResult, PinEdge,
     TurnDirection, connect_to_port, fetch_config_from_device, run_macro_on_device,
@@ -195,7 +195,7 @@ impl FlexPadApp {
             }
         };
 
-        let profile_name = if loaded.tiles.is_empty() || loaded.profile_name.is_empty() {
+        let requested_name = if loaded.tiles.is_empty() || loaded.profile_name.is_empty() {
             self.connected_device
                 .as_ref()
                 .map(|dev| dev.device_id.clone())
@@ -203,6 +203,7 @@ impl FlexPadApp {
         } else {
             loaded.profile_name.clone()
         };
+        let profile_name = device_profile_name(&requested_name, &loaded);
         self.keyboard_layout = loaded.keyboard_layout;
         self.tiles = loaded.tiles;
         self.selected_tile_id = None;
