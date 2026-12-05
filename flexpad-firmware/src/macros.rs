@@ -15,6 +15,8 @@ const TAG_RELEASE_USAGE: u8 = 4;
 const TAG_DELAY: u8 = 5;
 const TAG_MEDIA: u8 = 6;
 const TAG_TEXT: u8 = 7;
+// Keeps MACRO_ERROR lines well inside the 256-byte response buffer of the firmware.
+const MAX_ERROR_DETAIL: usize = 64;
 
 // Types
 
@@ -44,14 +46,22 @@ impl Display for MacroError<'_> {
         match self {
             MacroError::InvalidJson(position) => write!(f, "invalid_json:{position}"),
             MacroError::InvalidStructure(what) => write!(f, "invalid_structure:{what}"),
-            MacroError::UnknownKey(name) => write!(f, "unknown_key:{name}"),
-            MacroError::UnknownMedia(name) => write!(f, "unknown_media:{name}"),
-            MacroError::InvalidDelay(value) => write!(f, "invalid_delay:{value}"),
+            MacroError::UnknownKey(name) => write!(f, "unknown_key:{}", shortened(name)),
+            MacroError::UnknownMedia(name) => write!(f, "unknown_media:{}", shortened(name)),
+            MacroError::InvalidDelay(value) => write!(f, "invalid_delay:{}", shortened(value)),
             MacroError::InvalidText => f.write_str("invalid_text"),
-            MacroError::UnknownAction(kind) => write!(f, "unknown_action:{kind}"),
+            MacroError::UnknownAction(kind) => write!(f, "unknown_action:{}", shortened(kind)),
             MacroError::TooLarge => f.write_str("too_large"),
         }
     }
+}
+
+fn shortened(text: &str) -> &str {
+    let mut end = text.len().min(MAX_ERROR_DETAIL);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
 }
 
 impl From<JsonError> for MacroError<'_> {
@@ -587,5 +597,19 @@ mod tests {
             "invalid_structure:action"
         );
         assert_eq!(MacroError::InvalidJson(3).to_string(), "invalid_json:3");
+    }
+
+    #[test]
+    fn errors_shorten_long_names_on_a_character_boundary() {
+        let name = format!("{}ä{}", "a".repeat(63), "b".repeat(300));
+
+        assert_eq!(
+            MacroError::UnknownKey(&name).to_string(),
+            format!("unknown_key:{}", "a".repeat(63))
+        );
+        assert_eq!(
+            MacroError::InvalidDelay(&"9".repeat(100)).to_string(),
+            format!("invalid_delay:{}", "9".repeat(64))
+        );
     }
 }
