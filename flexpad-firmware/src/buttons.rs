@@ -1,3 +1,5 @@
+use flexpad_shared::protocol;
+
 // Constants
 
 pub const POLL_INTERVAL_MS: u64 = 1;
@@ -13,8 +15,8 @@ pub enum Edge {
 impl Edge {
     pub fn as_str(self) -> &'static str {
         match self {
-            Edge::Pressed => "PRESSED",
-            Edge::Released => "RELEASED",
+            Edge::Pressed => protocol::PRESSED,
+            Edge::Released => protocol::RELEASED,
         }
     }
 }

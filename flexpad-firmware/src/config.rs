@@ -18,7 +18,7 @@ use parse::{FunctionValue, Tile};
 // Constants
 
 pub use flexpad_shared::components::INPUT_PINS;
-pub const MAX_CONFIG_SIZE: usize = 16 * 1024;
+pub use flexpad_shared::protocol::MAX_CONFIG_SIZE;
 pub const MACRO_STORAGE_SIZE: usize = 8 * 1024;
 pub const MAX_ENCODERS: usize = INPUT_PINS.len() / 2;
 pub const SUPPORTED_FORMAT: u8 = 2;

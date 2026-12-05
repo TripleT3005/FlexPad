@@ -56,7 +56,7 @@ use flexpad_firmware::{
 use flexpad_shared::{
     components::limits::{DEFAULT_DEBOUNCE_MS, DEFAULT_STEPS_PER_DETENT},
     layouts::KeyboardLayout,
-    protocol::CONFIG_DATA_PREFIX,
+    protocol::{CONFIG_DATA_PREFIX, ESPRESSIF_USB_VENDOR_ID},
 };
 use static_cell::{ConstStaticCell, StaticCell};
 
@@ -64,7 +64,6 @@ esp_bootloader_esp_idf::esp_app_desc!();
 
 // Constants
 
-const USB_VENDOR_ID: u16 = 0x303A;
 const USB_PRODUCT_ID: u16 = 0x1001;
 // Largest packet a full-speed USB device may send on control and bulk endpoints.
 const MAX_PACKET_SIZE: usize = 64;
@@ -168,7 +167,7 @@ async fn main(_spawner: Spawner) -> ! {
     let usb = Usb::new_fs(peripherals.USB_FS, peripherals.GPIO20, peripherals.GPIO19);
     let driver = Driver::new(usb, EP_OUT_BUFFER.take(), Config::default());
 
-    let mut usb_config = embassy_usb::Config::new(USB_VENDOR_ID, USB_PRODUCT_ID);
+    let mut usb_config = embassy_usb::Config::new(ESPRESSIF_USB_VENDOR_ID, USB_PRODUCT_ID);
     usb_config.manufacturer = Some(PRODUCT_NAME);
     usb_config.product = Some(PRODUCT_NAME);
     usb_config.serial_number = Some(serial_number);

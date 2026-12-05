@@ -10,6 +10,9 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use super::serial::Port;
 use crate::{i18n, texts};
+use flexpad_shared::protocol::{
+    ENCODER_EVENT, ERROR_PREFIX, EVENT_PREFIX, LEFT, PIN_EVENT, PRESSED, RELEASED, RIGHT,
+};
 
 // Constants
 
@@ -47,12 +50,12 @@ pub enum DeviceEvent {
 }
 
 pub fn parse_event(line: &str) -> Option<InputEvent> {
-    let mut parts = line.strip_prefix("EVENT:")?.split(':');
+    let mut parts = line.strip_prefix(EVENT_PREFIX)?.split(':');
     let event = match (parts.next()?, parts.next()?.parse().ok()?, parts.next()?) {
-        ("PIN", pin, "PRESSED") => InputEvent::Pin(pin, PinEdge::Pressed),
-        ("PIN", pin, "RELEASED") => InputEvent::Pin(pin, PinEdge::Released),
-        ("ENCODER", pin, "RIGHT") => InputEvent::Encoder(pin, TurnDirection::Right),
-        ("ENCODER", pin, "LEFT") => InputEvent::Encoder(pin, TurnDirection::Left),
+        (PIN_EVENT, pin, PRESSED) => InputEvent::Pin(pin, PinEdge::Pressed),
+        (PIN_EVENT, pin, RELEASED) => InputEvent::Pin(pin, PinEdge::Released),
+        (ENCODER_EVENT, pin, RIGHT) => InputEvent::Encoder(pin, TurnDirection::Right),
+        (ENCODER_EVENT, pin, LEFT) => InputEvent::Encoder(pin, TurnDirection::Left),
         _ => return None,
     };
     parts.next().is_none().then_some(event)
@@ -93,7 +96,7 @@ pub enum Incoming {
 }
 
 pub fn route_line(line: String) -> Incoming {
-    if line.starts_with("EVENT:") {
+    if line.starts_with(EVENT_PREFIX) {
         parse_event(&line).map_or(Incoming::Ignored, Incoming::Event)
     } else {
         Incoming::Response(line)
@@ -238,7 +241,7 @@ impl Connection {
             let remaining = deadline.saturating_duration_since(Instant::now());
             match client.responses.recv_timeout(remaining) {
                 Ok(response) => {
-                    if let Some(reason) = response.strip_prefix("ERROR:") {
+                    if let Some(reason) = response.strip_prefix(ERROR_PREFIX) {
                         return Err(i18n::format_text(
                             texts::ERROR_DEVICE_ERROR,
                             &[("reason", reason)],

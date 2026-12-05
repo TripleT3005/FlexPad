@@ -6,7 +6,7 @@ use flexpad_shared::layouts::KeyboardLayout;
 
 // Constants
 
-pub const MAX_DELAY_MS: u32 = 60_000;
+pub use flexpad_shared::protocol::MAX_DELAY_MS;
 pub const MAX_MACRO_SIZE: usize = 512;
 const TAG_PRESS_MODIFIER: u8 = 1;
 const TAG_PRESS_USAGE: u8 = 2;
