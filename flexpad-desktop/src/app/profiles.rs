@@ -84,16 +84,24 @@ impl FlexPadApp {
             tr(texts::PROFILE_COPY_SUFFIX)
         );
         let new_name = unique_profile_name(&copy_name, |name| profile_path(name).exists());
-        self.current_profile_name = new_name.clone();
+        let previous_name = std::mem::replace(&mut self.current_profile_name, new_name.clone());
         self.ui.pending_overwrite = false;
 
-        if let Ok(path) = save_profile_to_disk(&self.current_profile()) {
-            self.saved_profiles = load_profile_items();
-            self.selected_profile = self.saved_profiles.iter().find(|p| p.path == path).cloned();
+        match save_profile_to_disk(&self.current_profile()) {
+            Ok(path) => {
+                self.saved_profiles = load_profile_items();
+                self.selected_profile =
+                    self.saved_profiles.iter().find(|p| p.path == path).cloned();
 
-            self.persist_settings(new_name.clone());
-            self.status_message =
-                format_text(texts::MESSAGE_PROFILE_CREATED, &[("name", &new_name)]);
+                self.persist_settings(new_name.clone());
+                self.status_message =
+                    format_text(texts::MESSAGE_PROFILE_CREATED, &[("name", &new_name)]);
+            }
+            Err(e) => {
+                self.current_profile_name = previous_name;
+                self.status_message =
+                    format_text(texts::MESSAGE_PROFILE_SAVE_FAILED, &[("error", &e)]);
+            }
         }
     }
 
