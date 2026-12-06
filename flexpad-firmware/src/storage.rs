@@ -10,6 +10,8 @@ const MAGIC: [u8; 4] = *b"FPC1";
 // The flash driver writes whole 32-bit words only.
 const WORD_SIZE: usize = 4;
 const CHUNK_SIZE: usize = 256;
+// Smallest erasable unit of the ESP32-S3 flash.
+const SECTOR_SIZE: usize = 4096;
 
 // Flash access
 
@@ -161,7 +163,9 @@ pub fn save<F: ConfigFlash>(
         None => (0, 1),
     };
     let base = slot * SLOT_SIZE;
-    flash.erase(base, base + SLOT_SIZE)?;
+    // Bytes behind the new data may keep an older config: the CRC covers only the stored length.
+    let used = (HEADER_SIZE + data.len()).next_multiple_of(SECTOR_SIZE) as u32;
+    flash.erase(base, base + used)?;
 
     let mut chunk = [0xFF; CHUNK_SIZE];
     let mut offset = 0;
@@ -205,6 +209,7 @@ mod tests {
     struct NorFlash {
         bytes: Vec<u8>,
         fail_after_writes: Option<usize>,
+        erased_bytes: usize,
     }
 
     impl NorFlash {
@@ -212,6 +217,7 @@ mod tests {
             Self {
                 bytes: vec![0xFF; PARTITION_SIZE as usize],
                 fail_after_writes: None,
+                erased_bytes: 0,
             }
         }
     }
@@ -244,8 +250,9 @@ mod tests {
         }
 
         fn erase(&mut self, from: u32, to: u32) -> Result<(), ()> {
-            assert_eq!(from % 4096, 0);
-            assert_eq!(to % 4096, 0);
+            assert_eq!(from as usize % SECTOR_SIZE, 0);
+            assert_eq!(to as usize % SECTOR_SIZE, 0);
+            self.erased_bytes += (to - from) as usize;
             self.bytes[from as usize..to as usize].fill(0xFF);
             Ok(())
         }
@@ -378,6 +385,48 @@ mod tests {
         save(&mut flash, None, data.as_bytes()).unwrap();
 
         assert_eq!(load_text(&mut flash), Some(data));
+    }
+
+    #[test]
+    fn save_erases_only_the_sectors_it_uses() {
+        let mut flash = NorFlash::new();
+
+        save(&mut flash, None, &vec![b'a'; SECTOR_SIZE - HEADER_SIZE]).unwrap();
+        assert_eq!(flash.erased_bytes, SECTOR_SIZE);
+
+        flash.erased_bytes = 0;
+        save(&mut flash, None, &vec![b'b'; SECTOR_SIZE - HEADER_SIZE + 1]).unwrap();
+        assert_eq!(flash.erased_bytes, 2 * SECTOR_SIZE);
+
+        flash.erased_bytes = 0;
+        save(&mut flash, None, b"").unwrap();
+        assert_eq!(flash.erased_bytes, SECTOR_SIZE);
+    }
+
+    #[test]
+    fn smaller_save_ignores_leftovers_of_a_larger_one() {
+        let mut flash = NorFlash::new();
+        let pattern = |length: usize, offset: u8| -> String {
+            (0..length)
+                .map(|index| char::from(b'a' + (index as u8).wrapping_add(offset) % 26))
+                .collect()
+        };
+        let big = pattern(3 * SECTOR_SIZE + 123, 0);
+        let small = pattern(77, 5);
+        let bigger = pattern(max_data_size(), 11);
+
+        let first = save(&mut flash, None, big.as_bytes()).unwrap();
+        let second = save(&mut flash, Some(first), b"other slot").unwrap();
+        assert_eq!(load_text(&mut flash).as_deref(), Some("other slot"));
+
+        let third = save(&mut flash, Some(second), small.as_bytes()).unwrap();
+        assert_eq!(third.slot, first.slot);
+        assert_eq!(load_text(&mut flash), Some(small));
+
+        let fourth = save(&mut flash, Some(third), b"other slot again").unwrap();
+        let fifth = save(&mut flash, Some(fourth), bigger.as_bytes()).unwrap();
+        assert_eq!(fifth.slot, first.slot);
+        assert_eq!(load_text(&mut flash), Some(bigger));
     }
 
     #[test]
