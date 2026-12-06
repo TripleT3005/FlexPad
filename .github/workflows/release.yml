@@ -103,8 +103,10 @@ jobs:
     permissions:
       contents: read
     env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       VERSION: ${{ needs.version.outputs.firmware_version }}
+      # Pinned by hand because Dependabot does not update cargo install; keep ESPUP_VERSION in step with ci-firmware.yml.
+      ESPUP_VERSION: 0.19.0
+      ESPFLASH_VERSION: 4.7.0
     steps:
       - uses: actions/checkout@v7
         with:
@@ -121,12 +123,18 @@ jobs:
           path: |
             ~/.cargo/bin/espup
             ~/.cargo/bin/espflash
-          key: firmware-tools-${{ runner.os }}-${{ hashFiles('flexpad-firmware/rust-toolchain.toml') }}
+          key: firmware-tools-${{ runner.os }}-espup-${{ env.ESPUP_VERSION }}-espflash-${{ env.ESPFLASH_VERSION }}-${{ hashFiles('flexpad-firmware/rust-toolchain.toml') }}
+
+      - name: Install espup and espflash
+        run: |
+          command -v espup || cargo install espup --locked --version "$ESPUP_VERSION"
+          command -v espflash || cargo install espflash --locked --version "$ESPFLASH_VERSION"
 
       - name: Install ESP32-S3 toolchain
+        env:
+          # Only espup needs the token, against the rate limit of the GitHub API.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          command -v espup || cargo install espup --locked
-          command -v espflash || cargo install espflash --locked
           espup install --targets esp32s3 --export-file "$HOME/export-esp.sh"
           # The shared license action runs in the repository root, where flexpad-firmware/rust-toolchain.toml does not apply.
           echo "RUSTUP_TOOLCHAIN=esp" >> "$GITHUB_ENV"

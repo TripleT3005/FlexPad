@@ -26,7 +26,8 @@ jobs:
       run:
         working-directory: flexpad-firmware
     env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Pinned by hand because Dependabot does not update cargo install; keep in step with release.yml.
+      ESPUP_VERSION: 0.19.0
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,14 +45,19 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             flexpad-firmware/target
-          key: firmware-${{ runner.os }}-${{ hashFiles('flexpad-firmware/Cargo.lock', 'flexpad-firmware/rust-toolchain.toml') }}
-          restore-keys: firmware-${{ runner.os }}-
+          key: firmware-${{ runner.os }}-espup-${{ env.ESPUP_VERSION }}-${{ hashFiles('flexpad-firmware/Cargo.lock', 'flexpad-firmware/rust-toolchain.toml') }}
+          restore-keys: firmware-${{ runner.os }}-espup-${{ env.ESPUP_VERSION }}-
+
+      - name: Install espup
+        working-directory: .
+        run: command -v espup || cargo install espup --locked --version "$ESPUP_VERSION"
 
       - name: Install ESP32-S3 toolchain
         working-directory: .
-        run: |
-          command -v espup || cargo install espup --locked
-          espup install --targets esp32s3 --export-file "$HOME/export-esp.sh"
+        env:
+          # Only espup needs the token, against the rate limit of the GitHub API.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: espup install --targets esp32s3 --export-file "$HOME/export-esp.sh"
 
       - name: Test protocol on host
         run: cargo +stable test --locked --lib --target x86_64-unknown-linux-gnu
