@@ -529,7 +529,12 @@ impl FlexPadApp {
                     self.tiles.retain(|t| t.id != id);
                     self.ui.expanded_functions.clear();
                     self.ui.raw_macro_input = None;
-                    if self.ui.macro_test.as_ref().is_some_and(|test| test.tile_id == id) {
+                    if self
+                        .ui
+                        .macro_test
+                        .as_ref()
+                        .is_some_and(|test| test.tile_id == id)
+                    {
                         self.ui.macro_test = None;
                     }
                     self.status_message = tr(texts::MESSAGE_TILE_REMOVED);
