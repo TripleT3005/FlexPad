@@ -108,6 +108,19 @@ mod tests {
     }
 
     #[test]
+    fn new_app_requires_released_firmware_changes() {
+        assert_contains_all(
+            RELEASE_WORKFLOW,
+            "release.yml",
+            &[
+                "if: steps.app.outputs.exists == 'false' && steps.firmware.outputs.exists == 'true'",
+                r"inside = ($0 ~ /^## \[Unreleased\]/)",
+                "flexpad-firmware/CHANGELOG.md)\n          if [ -n \"$unreleased\" ]; then",
+            ],
+        );
+    }
+
+    #[test]
     fn app_embeds_the_current_firmware_version() {
         assert_eq!(
             package_version(FIRMWARE_MANIFEST),

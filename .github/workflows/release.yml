@@ -70,6 +70,18 @@ jobs:
           echo "::error::Firmware $FIRMWARE_VERSION is new, but app $APP_VERSION is already released; raise the app version so the app ships the new firmware"
           exit 1
 
+      - name: Check that a new app does not leave firmware changes unreleased
+        if: steps.app.outputs.exists == 'false' && steps.firmware.outputs.exists == 'true'
+        env:
+          APP_VERSION: ${{ steps.app.outputs.version }}
+          FIRMWARE_VERSION: ${{ steps.firmware.outputs.version }}
+        run: |
+          unreleased=$(awk '/^## \[/ { inside = ($0 ~ /^## \[Unreleased\]/); next } inside && /^- /' flexpad-firmware/CHANGELOG.md)
+          if [ -n "$unreleased" ]; then
+            echo "::error::App $APP_VERSION is new, but firmware $FIRMWARE_VERSION is already released and the firmware changelog lists unreleased changes; raise the firmware version so the app ships them"
+            exit 1
+          fi
+
       - name: Install Rust
         if: steps.app.outputs.exists == 'false' || steps.firmware.outputs.exists == 'false'
         run: rustup toolchain install stable --profile minimal && rustup default stable
