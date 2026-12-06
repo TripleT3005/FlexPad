@@ -401,11 +401,15 @@ impl ConfigState {
             return state;
         };
         let mut flash = PartitionFlash { storage, offset };
-        if let Ok(Some(stored)) = storage::load(&mut flash, state.json.as_mut_slice())
-            && config::parse_config(&state.json[..stored.length], state.bindings).is_ok()
+        if let Ok(Some(loaded)) =
+            storage::load_checked(&mut flash, state.json.as_mut_slice(), |json| {
+                config::parse_config(json, state.bindings).is_ok()
+            })
         {
-            state.stored = Some(stored);
-            state.json_length = stored.length;
+            state.stored = Some(loaded.stored);
+            if loaded.accepted {
+                state.json_length = loaded.stored.length;
+            }
         }
         state.flash = Some(flash);
         state

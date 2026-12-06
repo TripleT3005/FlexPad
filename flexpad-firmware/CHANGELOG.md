@@ -11,12 +11,14 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 #### Fixed
 - A configuration that names the same function or pin role twice in one tile is rejected (`duplicate_function`, `duplicate_role`) instead of restarting the device when too many functions came together.
 - Testing a macro with a very long key, media or action name or delay value returns a shortened error instead of a cut-off reply without line end, which made the test time out and broke the next command.
+- If the device could not use its stored configuration (for example after installing an older firmware), the next configuration you save is kept after unplugging instead of an older stored one coming back.
 
 ### Deutsch
 
 #### Behoben
 - Eine Konfiguration, die in einer Kachel dieselbe Funktion oder Pin-Rolle doppelt nennt, wird abgelehnt (`duplicate_function`, `duplicate_role`), statt das Gerät neu zu starten, wenn dadurch zu viele Funktionen zusammenkamen.
 - Wird ein Makro mit einem sehr langen Tasten-, Medien- oder Aktionsnamen oder Verzögerungswert getestet, kommt eine gekürzte Fehlermeldung statt einer abgeschnittenen Antwort ohne Zeilenende, durch die der Test in eine Zeitüberschreitung lief und der nächste Befehl fehlschlug.
+- Konnte das Gerät seine gespeicherte Konfiguration nicht verwenden (z. B. nach dem Aufspielen einer älteren Firmware), bleibt die nächste gespeicherte Konfiguration nach dem Abziehen erhalten, statt dass eine ältere gespeicherte zurückkommt.
 
 ## [1.5.1] - 2026-12-05
 
