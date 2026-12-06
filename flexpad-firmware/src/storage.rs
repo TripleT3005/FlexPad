@@ -76,6 +76,12 @@ impl Header {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoadedConfig {
+    pub stored: StoredConfig,
+    pub accepted: bool,
+}
+
 pub const fn max_data_size() -> usize {
     SLOT_SIZE as usize - HEADER_SIZE
 }
@@ -97,6 +103,19 @@ pub fn load<F: ConfigFlash>(
         read_slot(flash, found.slot, buffer)?;
     }
     Ok(best)
+}
+
+// The newest slot is returned even when its content is rejected, so that the next save
+// overwrites it instead of an older slot whose higher sequence would win after a restart.
+pub fn load_checked<F: ConfigFlash>(
+    flash: &mut F,
+    buffer: &mut [u8],
+    accept: impl FnOnce(&[u8]) -> bool,
+) -> Result<Option<LoadedConfig>, F::Error> {
+    Ok(load(flash, buffer)?.map(|stored| LoadedConfig {
+        stored,
+        accepted: accept(&buffer[..stored.length]),
+    }))
 }
 
 fn read_slot<F: ConfigFlash>(
@@ -303,6 +322,50 @@ mod tests {
         flash.bytes[data_offset] ^= 0x01;
 
         assert_eq!(load_text(&mut flash).as_deref(), Some("good"));
+    }
+
+    #[test]
+    fn rejected_newest_config_is_overwritten_by_the_next_save() {
+        let mut flash = NorFlash::new();
+        let first = save(&mut flash, None, b"old").unwrap();
+        let second = save(&mut flash, Some(first), b"older valid").unwrap();
+        save(&mut flash, Some(second), b"rejected").unwrap();
+        let mut buffer = vec![0; max_data_size()];
+
+        let loaded = load_checked(&mut flash, &mut buffer, |data| data != b"rejected")
+            .unwrap()
+            .unwrap();
+        assert!(!loaded.accepted);
+        let saved = save(&mut flash, Some(loaded.stored), b"new").unwrap();
+
+        assert_eq!((saved.slot, saved.sequence), (1, 4));
+        assert_eq!(load_text(&mut flash).as_deref(), Some("new"));
+    }
+
+    #[test]
+    fn accepted_config_is_reported_as_accepted() {
+        let mut flash = NorFlash::new();
+        let stored = save(&mut flash, None, b"good").unwrap();
+        let mut buffer = vec![0; max_data_size()];
+
+        let loaded = load_checked(&mut flash, &mut buffer, |data| data == b"good").unwrap();
+
+        assert_eq!(
+            loaded,
+            Some(LoadedConfig {
+                stored,
+                accepted: true
+            })
+        );
+    }
+
+    #[test]
+    fn empty_flash_loads_nothing_to_check() {
+        let mut buffer = vec![0; max_data_size()];
+
+        let loaded = load_checked(&mut NorFlash::new(), &mut buffer, |_| true).unwrap();
+
+        assert_eq!(loaded, None);
     }
 
     #[test]
