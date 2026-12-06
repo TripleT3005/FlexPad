@@ -12,6 +12,8 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - The workspace redraws with less effort: the dot grid is only drawn again when the window size or theme changes, and the tiles are no longer copied for every redraw while dragging or highlighting.
 - On Windows, `flexpad.exe` no longer needs the Visual C++ Redistributable, because the C runtime is now built in.
 - A firmware update checks each written part of the flash against the firmware with an MD5 digest, like esptool, and reports an error if the content differs instead of restarting into a damaged firmware.
+- Several internal robustness improvements: app and firmware take the commands, replies and limits of the serial protocol from one shared source, so the two sides cannot drift apart unnoticed, and the build takes the version of the included firmware only from the package section of the firmware manifest.
+- Updated third-party components: pin-project-lite 0.2.19 (the previous version was withdrawn by its authors).
 
 #### Fixed
 - Renaming a profile no longer loses it when saving under the new name fails; the old file is only removed after the new one has been saved.
@@ -39,6 +41,8 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Die Arbeitsfläche wird sparsamer neu gezeichnet: Das Punktraster wird nur bei geänderter Fenstergröße oder anderem Farbschema neu erstellt, und die Kacheln werden beim Ziehen und Hervorheben nicht mehr bei jedem Neuzeichnen kopiert.
 - Unter Windows braucht `flexpad.exe` das Visual C++ Redistributable nicht mehr, weil die C-Laufzeit jetzt eingebaut ist.
 - Ein Firmware-Update prüft jeden geschriebenen Teil des Flash-Speichers wie esptool per MD5-Prüfsumme gegen die Firmware und meldet einen Fehler, wenn der Inhalt abweicht, statt in eine beschädigte Firmware neu zu starten.
+- Mehrere interne Verbesserungen der Robustheit: App und Firmware beziehen Befehle, Antworten und Grenzen des seriellen Protokolls aus einer gemeinsamen Quelle, sodass beide Seiten nicht unbemerkt auseinanderlaufen können, und der Build liest die Version der enthaltenen Firmware nur noch aus dem Paketabschnitt des Firmware-Manifests.
+- Fremdkomponenten aktualisiert: pin-project-lite 0.2.19 (die bisherige Version wurde von ihren Autoren zurückgezogen).
 
 #### Behoben
 - Beim Umbenennen eines Profils geht es nicht mehr verloren, wenn das Speichern unter dem neuen Namen fehlschlägt; die alte Datei wird erst entfernt, wenn die neue gespeichert ist.

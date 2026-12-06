@@ -10,21 +10,31 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 
 #### Changed
 - Saving a configuration pauses the keys and encoders for a shorter time, because only the part of the flash memory the configuration needs is erased.
+- Internally, the firmware takes the commands, replies and limits of the serial protocol from the same shared source as the app, so the two sides cannot drift apart unnoticed; its behaviour stays the same.
+- Updated third-party components: pin-project-lite 0.2.19 (the previous version was withdrawn by its authors).
 
 #### Fixed
 - A configuration that names the same function or pin role twice in one tile is rejected (`duplicate_function`, `duplicate_role`) instead of restarting the device when too many functions came together.
 - Testing a macro with a very long key, media or action name or delay value returns a shortened error instead of a cut-off reply without line end, which made the test time out and broke the next command.
 - If the device could not use its stored configuration (for example after installing an older firmware), the next configuration you save is kept after unplugging instead of an older stored one coming back.
 
+#### Security
+- The firmware release is built with fixed versions of the ESP build tools (espup, espflash), and only the installation of the ESP toolchain gets access to the GitHub token, not the build scripts of third-party components.
+
 ### Deutsch
 
 #### Geändert
 - Beim Speichern einer Konfiguration stehen Tasten und Drehregler kürzer still, weil nur der Teil des Flash-Speichers gelöscht wird, den die Konfiguration braucht.
+- Intern bezieht die Firmware Befehle, Antworten und Grenzen des seriellen Protokolls aus derselben gemeinsamen Quelle wie die App, sodass beide Seiten nicht unbemerkt auseinanderlaufen können; ihr Verhalten bleibt gleich.
+- Fremdkomponenten aktualisiert: pin-project-lite 0.2.19 (die bisherige Version wurde von ihren Autoren zurückgezogen).
 
 #### Behoben
 - Eine Konfiguration, die in einer Kachel dieselbe Funktion oder Pin-Rolle doppelt nennt, wird abgelehnt (`duplicate_function`, `duplicate_role`), statt das Gerät neu zu starten, wenn dadurch zu viele Funktionen zusammenkamen.
 - Wird ein Makro mit einem sehr langen Tasten-, Medien- oder Aktionsnamen oder Verzögerungswert getestet, kommt eine gekürzte Fehlermeldung statt einer abgeschnittenen Antwort ohne Zeilenende, durch die der Test in eine Zeitüberschreitung lief und der nächste Befehl fehlschlug.
 - Konnte das Gerät seine gespeicherte Konfiguration nicht verwenden (z. B. nach dem Aufspielen einer älteren Firmware), bleibt die nächste gespeicherte Konfiguration nach dem Abziehen erhalten, statt dass eine ältere gespeicherte zurückkommt.
+
+#### Sicherheit
+- Das Firmware-Release wird mit festen Versionen der ESP-Werkzeuge (espup, espflash) gebaut, und nur die Installation der ESP-Toolchain bekommt Zugriff auf den GitHub-Token, nicht die Build-Skripte von Fremdkomponenten.
 
 ## [1.5.1] - 2026-12-05
 
