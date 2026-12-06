@@ -2,15 +2,21 @@ name: CI desktop
 
 on:
   pull_request:
+    # Includes the files outside flexpad-desktop that its build script and tests read.
     paths:
       - .github/workflows/ci-desktop.yml
+      - .github/workflows/release.yml
       - assets/icons/**
+      - docs/components.md
       - flexpad-desktop/**
       - flexpad-shared/**
+      - installer/**
       - LAYOUTS.md
       - layouts/**
+      - flexpad-firmware/Cargo.lock
       - flexpad-firmware/Cargo.toml
       - flexpad-firmware/CHANGELOG.md
+      - flexpad-firmware/partitions.csv
   push:
     branches: [main]
 
