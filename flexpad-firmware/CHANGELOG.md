@@ -8,12 +8,18 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 
 ### English
 
+#### Changed
+- Saving a configuration pauses the keys and encoders for a shorter time, because only the part of the flash memory the configuration needs is erased.
+
 #### Fixed
 - A configuration that names the same function or pin role twice in one tile is rejected (`duplicate_function`, `duplicate_role`) instead of restarting the device when too many functions came together.
 - Testing a macro with a very long key, media or action name or delay value returns a shortened error instead of a cut-off reply without line end, which made the test time out and broke the next command.
 - If the device could not use its stored configuration (for example after installing an older firmware), the next configuration you save is kept after unplugging instead of an older stored one coming back.
 
 ### Deutsch
+
+#### Geändert
+- Beim Speichern einer Konfiguration stehen Tasten und Drehregler kürzer still, weil nur der Teil des Flash-Speichers gelöscht wird, den die Konfiguration braucht.
 
 #### Behoben
 - Eine Konfiguration, die in einer Kachel dieselbe Funktion oder Pin-Rolle doppelt nennt, wird abgelehnt (`duplicate_function`, `duplicate_role`), statt das Gerät neu zu starten, wenn dadurch zu viele Funktionen zusammenkamen.
