@@ -172,10 +172,11 @@ cargo install espup espflash --locked
 espup install --targets esp32s3
 ```
 
-Afterwards, open a new terminal (Linux and macOS: `. ~/export-esp.sh`) and build:
+Afterwards, open a new terminal (Linux and macOS: `. ~/export-esp.sh`) and build. The repository does not pin the toolchain, so select it once for the folder with `rustup override set esp` (stored in rustup, not in the repository) or call `cargo +esp …`:
 
 ```
 cd flexpad-firmware
+rustup override set esp
 cargo build --release
 cargo +stable test --lib --target <host target>   # protocol tests on your computer, e.g. x86_64-pc-windows-msvc
 ```
@@ -368,10 +369,11 @@ cargo install espup espflash --locked
 espup install --targets esp32s3
 ```
 
-Danach ein neues Terminal öffnen (Linux und macOS: `. ~/export-esp.sh`) und bauen:
+Danach ein neues Terminal öffnen (Linux und macOS: `. ~/export-esp.sh`) und bauen. Das Repo legt die Toolchain nicht fest; sie wird einmalig für den Ordner mit `rustup override set esp` gewählt (gespeichert bei rustup, nicht im Repo) oder per `cargo +esp …` aufgerufen:
 
 ```
 cd flexpad-firmware
+rustup override set esp
 cargo build --release
 cargo +stable test --lib --target <host-target>   # Protokoll-Tests auf dem Rechner, z. B. x86_64-pc-windows-msvc
 ```
