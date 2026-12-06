@@ -484,6 +484,51 @@ fn testing_does_not_change_the_profile() {
     assert_eq!(app.status_message, "Macro queued on the device.");
 }
 
+#[test]
+fn deleting_the_tile_clears_its_test_result() {
+    let mut app = app_ready_to_test();
+    app.ui.macro_test = Some(MacroTest {
+        tile_id: "copy".to_string(),
+        function: "press".to_string(),
+        state: MacroTestState::Done(MacroTestResult::Queued),
+    });
+
+    let _ = app.update(Message::DeleteSelectedTile);
+
+    assert_eq!(app.ui.macro_test_for("copy", "press"), None);
+}
+
+#[test]
+fn a_late_answer_for_a_deleted_tile_is_ignored() {
+    let mut app = app_ready_to_test();
+
+    let _ = app.update(Message::TestMacro("press".to_string()));
+    let _ = app.update(Message::DeleteSelectedTile);
+    let _ = app.update(Message::MacroTested(
+        "copy".to_string(),
+        "press".to_string(),
+        Ok(MacroTestResult::Queued),
+    ));
+
+    assert!(!app.is_device_busy());
+    assert!(app.ui.macro_test.is_none());
+    assert_eq!(app.status_message, "Macro queued on the device.");
+}
+
+#[test]
+fn disconnecting_clears_the_test_result() {
+    let mut app = app_ready_to_test();
+    app.ui.macro_test = Some(MacroTest {
+        tile_id: "copy".to_string(),
+        function: "press".to_string(),
+        state: MacroTestState::Done(MacroTestResult::Queued),
+    });
+
+    let _ = app.update(Message::DisconnectDevice);
+
+    assert!(app.ui.macro_test.is_none());
+}
+
 struct UnpluggedLink;
 
 impl std::io::Read for UnpluggedLink {
