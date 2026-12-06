@@ -24,6 +24,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - The profile list shows the names of the profiles instead of their file names (`Büro & Stream` instead of `Büro___Stream`) and is sorted alphabetically instead of in the order of the file system.
 - New tiles are numbered (`tile_4`) instead of getting an ID from the clock, which could in rare cases repeat the ID of an existing tile so that selecting or moving one tile also affected the other.
 - If “New Profile” cannot save the new profile (e.g. because the profile folder is read-only), an error is shown and the name of the current profile stays as it was; until now nothing was reported and the name field already showed the name of the unsaved copy.
+- On Linux and macOS, “Open profile folder” and the link to a new version no longer leave a finished helper process behind until FlexPad is closed.
 
 #### Security
 - On Windows, `flexpad.exe` loads the system DLLs it links against only from the Windows system folder, so a DLL with the same name placed next to the program (e.g. in the downloads folder) is no longer loaded.
@@ -47,6 +48,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Die Profilliste zeigt die Namen der Profile statt ihrer Dateinamen (`Büro & Stream` statt `Büro___Stream`) und ist alphabetisch sortiert statt in der Reihenfolge des Dateisystems.
 - Neue Kacheln werden durchnummeriert (`tile_4`), statt eine ID aus der Uhrzeit zu bekommen, die in seltenen Fällen die ID einer vorhandenen Kachel wiederholen konnte, sodass Auswählen oder Verschieben einer Kachel auch die andere betraf.
 - Kann „Neues Profil“ das neue Profil nicht speichern (z. B. weil der Profilordner schreibgeschützt ist), erscheint eine Fehlermeldung und der Name des aktuellen Profils bleibt unverändert; bisher wurde nichts gemeldet und das Namensfeld zeigte schon den Namen der nicht gespeicherten Kopie.
+- Unter Linux und macOS lassen „Profilordner öffnen“ und der Hinweis auf eine neue Version keinen beendeten Hilfsprozess mehr zurück, bis FlexPad geschlossen wird.
 
 #### Sicherheit
 - Unter Windows lädt `flexpad.exe` die System-DLLs, gegen die es gelinkt ist, nur noch aus dem Windows-Systemordner; eine gleichnamige DLL neben dem Programm (z. B. im Download-Ordner) wird nicht mehr geladen.
