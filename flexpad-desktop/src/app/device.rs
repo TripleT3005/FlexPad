@@ -213,6 +213,7 @@ impl FlexPadApp {
         self.ui.pending_overwrite = false;
         self.ui.expanded_functions.clear();
         self.ui.raw_macro_input = None;
+        self.ui.macro_test = None;
 
         let saved = save_profile_to_disk(&self.current_profile());
         self.finish_saving_device_profile(saved);
@@ -315,11 +316,15 @@ impl FlexPadApp {
             Err(e) => MacroTestState::Failed(e),
         };
         self.status_message = state.to_string();
-        self.ui.macro_test = Some(MacroTest {
-            tile_id,
-            function,
-            state,
-        });
+        // The pending test is dropped when the tiles are replaced or the tile is deleted,
+        // so an answer that arrives afterwards must not land on a tile with the same ID.
+        if let Some(test) = &mut self.ui.macro_test
+            && test.tile_id == tile_id
+            && test.function == function
+            && test.state == MacroTestState::Sending
+        {
+            test.state = state;
+        }
     }
 
     pub(super) fn handle_config_set(&mut self, result: Result<(), String>) {

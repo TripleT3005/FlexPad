@@ -27,6 +27,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - If the configuration loaded from the device cannot be saved as a profile, an error is shown and no profile stays selected; until now the error went unnoticed, and the next “Save” could remove the profile that was selected before.
 - Changing the language, the advanced mode or the update check while the profile name is being edited no longer stores the unsaved name as the last profile, so the next start opens the last saved profile again instead of the first one in the list.
 - On Linux and macOS, “Open profile folder” and the link to a new version no longer leave a finished helper process behind until FlexPad is closed.
+- The result of a macro test no longer stays visible after switching, importing, copying or loading a profile from the device, after disconnecting or after deleting the tile; until now a tile with the same ID in the other profile showed it, even if a late answer from the device arrived only after the switch.
 
 #### Security
 - On Windows, `flexpad.exe` loads the system DLLs it links against only from the Windows system folder, so a DLL with the same name placed next to the program (e.g. in the downloads folder) is no longer loaded.
@@ -53,6 +54,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Lässt sich die vom Gerät geladene Konfiguration nicht als Profil speichern, erscheint eine Fehlermeldung und kein Profil bleibt ausgewählt; bisher blieb der Fehler unbemerkt, und das nächste „Speichern“ konnte das vorher ausgewählte Profil entfernen.
 - Wird die Sprache, der erweiterte Modus oder die Update-Prüfung umgeschaltet, während der Profilname bearbeitet wird, merkt sich FlexPad nicht mehr den ungespeicherten Namen als letztes Profil; der nächste Start öffnet wieder das zuletzt gespeicherte Profil statt des ersten in der Liste.
 - Unter Linux und macOS lassen „Profilordner öffnen“ und der Hinweis auf eine neue Version keinen beendeten Hilfsprozess mehr zurück, bis FlexPad geschlossen wird.
+- Das Ergebnis eines Makrotests bleibt nach dem Wechseln, Importieren, Kopieren oder Laden eines Profils vom Gerät, nach dem Trennen und nach dem Löschen der Kachel nicht mehr stehen; bisher zeigte es eine Kachel mit derselben ID im anderen Profil an, auch wenn die Antwort des Geräts erst nach dem Wechsel kam.
 
 #### Sicherheit
 - Unter Windows lädt `flexpad.exe` die System-DLLs, gegen die es gelinkt ist, nur noch aus dem Windows-Systemordner; eine gleichnamige DLL neben dem Programm (z. B. im Download-Ordner) wird nicht mehr geladen.

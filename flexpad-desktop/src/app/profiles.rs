@@ -24,6 +24,7 @@ impl FlexPadApp {
                 self.selected_tile_id = None;
                 self.ui.expanded_functions.clear();
                 self.ui.raw_macro_input = None;
+                self.ui.macro_test = None;
 
                 self.persist_settings(loaded.profile_name);
                 self.status_message = tr(texts::MESSAGE_PROFILE_LOADED);
@@ -93,6 +94,7 @@ impl FlexPadApp {
                 self.selected_profile =
                     self.saved_profiles.iter().find(|p| p.path == path).cloned();
 
+                self.ui.macro_test = None;
                 self.persist_settings(new_name.clone());
                 self.status_message =
                     format_text(texts::MESSAGE_PROFILE_CREATED, &[("name", &new_name)]);
@@ -228,6 +230,7 @@ impl FlexPadApp {
         self.selected_tile_id = None;
         self.ui.expanded_functions.clear();
         self.ui.raw_macro_input = None;
+        self.ui.macro_test = None;
         self.persist_settings(imported.profile_name.clone());
 
         self.status_message = if imported.profile_name == requested_name {
