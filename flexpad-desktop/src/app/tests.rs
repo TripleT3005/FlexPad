@@ -154,6 +154,20 @@ fn disconnecting_waits_for_a_running_access() {
     assert!(app.connected_device.is_none());
 }
 
+#[test]
+fn a_failed_save_after_loading_drops_the_previous_selection() {
+    let mut app = test_app();
+    app.selected_profile = Some(ProfileItem {
+        name: "Other".to_string(),
+        path: PathBuf::from("Other.json"),
+    });
+
+    app.finish_saving_device_profile(Err("disk full".to_string()));
+
+    assert_eq!(app.selected_profile, None);
+    assert_eq!(app.status_message, "Failed to save profile: disk full");
+}
+
 // Firmware update
 
 #[test]

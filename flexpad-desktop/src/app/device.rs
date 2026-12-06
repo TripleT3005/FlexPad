@@ -1,4 +1,5 @@
 use iced::Task;
+use std::path::PathBuf;
 use std::time::Instant;
 
 use super::profiles::load_profile_items;
@@ -208,18 +209,34 @@ impl FlexPadApp {
         self.keyboard_layout = loaded.keyboard_layout;
         self.tiles = loaded.tiles;
         self.selected_tile_id = None;
-        self.current_profile_name = profile_name.clone();
+        self.current_profile_name = profile_name;
         self.ui.pending_overwrite = false;
         self.ui.expanded_functions.clear();
         self.ui.raw_macro_input = None;
 
-        if let Ok(path) = save_profile_to_disk(&self.current_profile()) {
-            self.saved_profiles = load_profile_items();
-            self.selected_profile = self.saved_profiles.iter().find(|p| p.path == path).cloned();
-        }
+        let saved = save_profile_to_disk(&self.current_profile());
+        self.finish_saving_device_profile(saved);
+    }
 
-        self.persist_settings(profile_name);
-        self.status_message = tr(texts::MESSAGE_CONFIG_LOADED);
+    pub(super) fn finish_saving_device_profile(&mut self, saved: Result<PathBuf, String>) {
+        match saved {
+            Ok(path) => {
+                self.saved_profiles = load_profile_items();
+                self.selected_profile =
+                    self.saved_profiles.iter().find(|p| p.path == path).cloned();
+
+                self.persist_settings(self.current_profile_name.clone());
+                self.status_message = tr(texts::MESSAGE_CONFIG_LOADED);
+            }
+            Err(e) => {
+                // The editor now shows the device configuration, which belongs to no saved
+                // profile. Keeping the previous selection would make the next save treat it
+                // as a rename and remove that other profile.
+                self.selected_profile = None;
+                self.status_message =
+                    format_text(texts::MESSAGE_PROFILE_SAVE_FAILED, &[("error", &e)]);
+            }
+        }
     }
 
     pub(super) fn handle_set_config(&mut self) -> Task<Message> {
