@@ -1,7 +1,7 @@
 use iced::Task;
 
 use super::{FlexPadApp, Message, ready_message};
-use crate::config::{UserSettings, save_user_settings};
+use crate::config::{UserSettings, load_user_settings, save_user_settings};
 use crate::i18n;
 use crate::update::{self, ReleaseInfo};
 
@@ -9,8 +9,18 @@ impl FlexPadApp {
     // Settings and update check
 
     pub(super) fn persist_settings(&self, last_profile: String) {
+        self.save_settings(Some(last_profile));
+    }
+
+    // The name field may hold a name that was never saved, so a changed preference keeps the
+    // profile that is already stored instead of taking the current name.
+    pub(super) fn persist_preferences(&self) {
+        self.save_settings(load_user_settings().last_profile);
+    }
+
+    fn save_settings(&self, last_profile: Option<String>) {
         save_user_settings(&UserSettings {
-            last_profile: Some(last_profile),
+            last_profile,
             advanced_mode: self.ui.advanced_mode,
             check_for_updates: self.check_for_updates,
             language: self.language.clone(),
@@ -21,7 +31,7 @@ impl FlexPadApp {
         i18n::select(language.as_deref());
         self.language = language;
         self.languages = i18n::available_languages();
-        self.persist_settings(self.current_profile_name.clone());
+        self.persist_preferences();
         if !self.is_device_busy() {
             self.status_message = if self.connected_device.is_some() {
                 String::new()
@@ -50,7 +60,7 @@ impl FlexPadApp {
 
     pub(super) fn handle_update_check_toggled(&mut self, enabled: bool) -> Task<Message> {
         self.check_for_updates = enabled;
-        self.persist_settings(self.current_profile_name.clone());
+        self.persist_preferences();
         if enabled {
             check_for_update()
         } else {

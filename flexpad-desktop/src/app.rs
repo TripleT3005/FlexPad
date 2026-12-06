@@ -538,7 +538,7 @@ impl FlexPadApp {
             Message::PresetSelected(preset_name) => self.ui.selected_preset = preset_name,
             Message::AdvancedModeToggled(val) => {
                 self.ui.advanced_mode = val;
-                self.persist_settings(self.current_profile_name.clone());
+                self.persist_preferences();
             }
             Message::RawMacroChanged(function, raw) => {
                 if let Ok(parsed) = serde_json::from_str::<Macro>(&raw) {
