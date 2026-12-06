@@ -5,7 +5,12 @@ use std::process::Command;
 // Opening
 
 pub fn open(target: &OsStr) -> io::Result<()> {
-    command(target)?.spawn().map(|_| ())
+    let mut child = command(target)?.spawn()?;
+    // On Unix an exited child stays a zombie until its parent waits for it.
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 // Commands

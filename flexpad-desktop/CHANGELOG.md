@@ -26,6 +26,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - If “New Profile” cannot save the new profile (e.g. because the profile folder is read-only), an error is shown and the name of the current profile stays as it was; until now nothing was reported and the name field already showed the name of the unsaved copy.
 - If the configuration loaded from the device cannot be saved as a profile, an error is shown and no profile stays selected; until now the error went unnoticed, and the next “Save” could remove the profile that was selected before.
 - Changing the language, the advanced mode or the update check while the profile name is being edited no longer stores the unsaved name as the last profile, so the next start opens the last saved profile again instead of the first one in the list.
+- On Linux and macOS, “Open profile folder” and the link to a new version no longer leave a finished helper process behind until FlexPad is closed.
 
 #### Security
 - On Windows, `flexpad.exe` loads the system DLLs it links against only from the Windows system folder, so a DLL with the same name placed next to the program (e.g. in the downloads folder) is no longer loaded.
@@ -51,6 +52,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Kann „Neues Profil“ das neue Profil nicht speichern (z. B. weil der Profilordner schreibgeschützt ist), erscheint eine Fehlermeldung und der Name des aktuellen Profils bleibt unverändert; bisher wurde nichts gemeldet und das Namensfeld zeigte schon den Namen der nicht gespeicherten Kopie.
 - Lässt sich die vom Gerät geladene Konfiguration nicht als Profil speichern, erscheint eine Fehlermeldung und kein Profil bleibt ausgewählt; bisher blieb der Fehler unbemerkt, und das nächste „Speichern“ konnte das vorher ausgewählte Profil entfernen.
 - Wird die Sprache, der erweiterte Modus oder die Update-Prüfung umgeschaltet, während der Profilname bearbeitet wird, merkt sich FlexPad nicht mehr den ungespeicherten Namen als letztes Profil; der nächste Start öffnet wieder das zuletzt gespeicherte Profil statt des ersten in der Liste.
+- Unter Linux und macOS lassen „Profilordner öffnen“ und der Hinweis auf eine neue Version keinen beendeten Hilfsprozess mehr zurück, bis FlexPad geschlossen wird.
 
 #### Sicherheit
 - Unter Windows lädt `flexpad.exe` die System-DLLs, gegen die es gelinkt ist, nur noch aus dem Windows-Systemordner; eine gleichnamige DLL neben dem Programm (z. B. im Download-Ordner) wird nicht mehr geladen.
