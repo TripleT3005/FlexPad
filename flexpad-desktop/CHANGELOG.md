@@ -24,6 +24,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - The profile list shows the names of the profiles instead of their file names (`Büro & Stream` instead of `Büro___Stream`) and is sorted alphabetically instead of in the order of the file system.
 - New tiles are numbered (`tile_4`) instead of getting an ID from the clock, which could in rare cases repeat the ID of an existing tile so that selecting or moving one tile also affected the other.
 - If “New Profile” cannot save the new profile (e.g. because the profile folder is read-only), an error is shown and the name of the current profile stays as it was; until now nothing was reported and the name field already showed the name of the unsaved copy.
+- If the configuration loaded from the device cannot be saved as a profile, an error is shown and no profile stays selected; until now the error went unnoticed, and the next “Save” could remove the profile that was selected before.
 - Changing the language, the advanced mode or the update check while the profile name is being edited no longer stores the unsaved name as the last profile, so the next start opens the last saved profile again instead of the first one in the list.
 
 #### Security
@@ -48,6 +49,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Die Profilliste zeigt die Namen der Profile statt ihrer Dateinamen (`Büro & Stream` statt `Büro___Stream`) und ist alphabetisch sortiert statt in der Reihenfolge des Dateisystems.
 - Neue Kacheln werden durchnummeriert (`tile_4`), statt eine ID aus der Uhrzeit zu bekommen, die in seltenen Fällen die ID einer vorhandenen Kachel wiederholen konnte, sodass Auswählen oder Verschieben einer Kachel auch die andere betraf.
 - Kann „Neues Profil“ das neue Profil nicht speichern (z. B. weil der Profilordner schreibgeschützt ist), erscheint eine Fehlermeldung und der Name des aktuellen Profils bleibt unverändert; bisher wurde nichts gemeldet und das Namensfeld zeigte schon den Namen der nicht gespeicherten Kopie.
+- Lässt sich die vom Gerät geladene Konfiguration nicht als Profil speichern, erscheint eine Fehlermeldung und kein Profil bleibt ausgewählt; bisher blieb der Fehler unbemerkt, und das nächste „Speichern“ konnte das vorher ausgewählte Profil entfernen.
 - Wird die Sprache, der erweiterte Modus oder die Update-Prüfung umgeschaltet, während der Profilname bearbeitet wird, merkt sich FlexPad nicht mehr den ungespeicherten Namen als letztes Profil; der nächste Start öffnet wieder das zuletzt gespeicherte Profil statt des ersten in der Liste.
 
 #### Sicherheit
