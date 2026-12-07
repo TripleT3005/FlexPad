@@ -8,7 +8,7 @@ on:
       - flexpad-shared/**
       - layouts/**
   push:
-    branches: [main]
+    branches: [main, dev]
 
 permissions: {}
 

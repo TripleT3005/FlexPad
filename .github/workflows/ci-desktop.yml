@@ -18,7 +18,7 @@ on:
       - flexpad-firmware/CHANGELOG.md
       - flexpad-firmware/partitions.csv
   push:
-    branches: [main]
+    branches: [main, dev]
 
 permissions: {}
 
