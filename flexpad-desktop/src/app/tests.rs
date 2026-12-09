@@ -103,6 +103,66 @@ fn success_ends_the_access() {
     assert_eq!(app.status_message, "Found 1 device(s).");
 }
 
+fn device_on(port_name: &str, device_id: &str, firmware: &str) -> FlexPadDeviceInfo {
+    FlexPadDeviceInfo {
+        port_name: port_name.to_string(),
+        device_id: device_id.to_string(),
+        firmware_version: Some(firmware.to_string()),
+        protocol_version: 1,
+    }
+}
+
+#[test]
+fn a_new_scan_replaces_the_selection_with_its_current_data() {
+    let mut app = test_app();
+    let other = device_on("COM3", "FlexPad-FFFFFFFFFFFF", "0.3.0");
+    let updated = device_on("COM9", "FlexPad-0123456789AB", "0.3.0");
+
+    let _ = app.update(Message::DevicesScanned(
+        vec![other.clone(), updated.clone()],
+        None,
+    ));
+    assert_eq!(app.selected_device, Some(updated));
+
+    let moved = device_on("COM12", "FlexPad-0123456789AB", "0.3.0");
+    let _ = app.update(Message::DevicesScanned(
+        vec![other.clone(), moved.clone()],
+        None,
+    ));
+    assert_eq!(app.selected_device, Some(moved));
+
+    let replaced = device_on("COM12", "FlexPad-AAAAAAAAAAAA", "0.3.0");
+    let _ = app.update(Message::DevicesScanned(
+        vec![other.clone(), replaced.clone()],
+        None,
+    ));
+    assert_eq!(app.selected_device, Some(replaced));
+
+    let _ = app.update(Message::DevicesScanned(vec![other.clone()], None));
+    assert_eq!(app.selected_device, Some(other));
+}
+
+#[test]
+fn connecting_after_a_firmware_update_uses_the_new_version() {
+    let mut app = test_app();
+    app.device_task = Some(DeviceTask::Flashing);
+
+    let _ = app.update(Message::Flash(FlashEvent::Finished(Ok(
+        FlashOutcome::Restarted,
+    ))));
+    let updated = device_on("COM9", "FlexPad-0123456789AB", "0.3.0");
+    let _ = app.update(Message::DevicesScanned(vec![updated.clone()], None));
+    let _ = app.update(Message::ConnectDevice);
+    assert_eq!(app.device_task, Some(DeviceTask::Connecting));
+    let _ = app.update(Message::DeviceConnected(
+        updated.clone(),
+        Ok(Connection::open(UnpluggedLink)),
+    ));
+
+    assert_eq!(app.selected_device, Some(updated.clone()));
+    assert_eq!(app.connected_device, Some(updated));
+}
+
 #[test]
 fn errors_end_the_access() {
     let mut app = test_app();
