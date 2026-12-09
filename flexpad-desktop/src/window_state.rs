@@ -1,6 +1,7 @@
 use iced::{Point, Size};
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::sync::OnceLock;
 
 use crate::config::{app_dirs, write_atomically};
 
@@ -24,6 +25,7 @@ pub struct ScreenRect {
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct WindowGeometry {
+    // Older versions need x and y to read the file; the position is restored from screen_rect.
     pub x: f32,
     pub y: f32,
     pub width: f32,
@@ -37,16 +39,8 @@ pub struct WindowGeometry {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum StartPosition {
     Centered,
-    At(Point),
-}
-
-impl From<StartPosition> for iced::window::Position {
-    fn from(position: StartPosition) -> Self {
-        match position {
-            StartPosition::Centered => Self::Centered,
-            StartPosition::At(point) => Self::Specific(point),
-        }
-    }
+    // Top left corner of the window frame in screen pixels.
+    At { x: i32, y: i32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -81,20 +75,52 @@ pub fn initial_window_with(
         saved.width.max(MIN_WINDOW_SIZE.width),
         saved.height.max(MIN_WINDOW_SIZE.height),
     );
-    let has_position = saved.x.is_finite() && saved.y.is_finite();
-    match is_on_screen(saved.screen_rect) {
-        Some(true) if has_position => InitialWindow {
+    let corner = saved.screen_rect.map(|rect| StartPosition::At {
+        x: rect.left,
+        y: rect.top,
+    });
+    match (is_on_screen(saved.screen_rect), corner) {
+        (Some(true), Some(position)) => InitialWindow {
             size,
-            position: StartPosition::At(Point::new(saved.x, saved.y)),
+            position,
             maximized: saved.maximized,
         },
-        None => InitialWindow {
+        (None, _) => InitialWindow {
             size,
             maximized: saved.maximized,
             ..default
         },
         _ => default,
     }
+}
+
+// iced converts a specific position with the scale factor of the monitor that Windows first
+// creates the window on, which is not known beforehand, so a window from a monitor with another
+// scale would open elsewhere. A position from a function is converted with the scale factor of
+// the primary monitor instead and then placed in pixels. iced only takes a function pointer for
+// it, hence the static.
+static START_POINT: OnceLock<Point> = OnceLock::new();
+
+pub fn window_position(position: StartPosition) -> iced::window::Position {
+    match position {
+        StartPosition::Centered => iced::window::Position::Centered,
+        StartPosition::At { x, y } => {
+            let _ = START_POINT.set(point_on_primary_monitor(x, y, primary_scale_factor()));
+            iced::window::Position::SpecificWith(start_point)
+        }
+    }
+}
+
+fn start_point(_window: Size, _monitor: Size) -> Point {
+    START_POINT.get().copied().unwrap_or(Point::ORIGIN)
+}
+
+// The primary monitor always starts at the origin of the screen coordinates.
+fn point_on_primary_monitor(x: i32, y: i32, scale_factor: f64) -> Point {
+    Point::new(
+        (f64::from(x) / scale_factor) as f32,
+        (f64::from(y) / scale_factor) as f32,
+    )
 }
 
 // Save
@@ -187,6 +213,27 @@ fn is_on_screen(_rect: Option<ScreenRect>) -> Option<bool> {
     None
 }
 
+#[cfg(windows)]
+fn primary_scale_factor() -> f64 {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::Graphics::Gdi::{MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint};
+    use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+
+    const BASE_DPI: u32 = 96;
+    let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+    let (mut dpi_x, mut dpi_y) = (BASE_DPI, BASE_DPI);
+    let result = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) };
+    if result < 0 || dpi_x == 0 {
+        return 1.0;
+    }
+    f64::from(dpi_x) / f64::from(BASE_DPI)
+}
+
+#[cfg(not(windows))]
+fn primary_scale_factor() -> f64 {
+    1.0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,7 +270,59 @@ mod tests {
         let window = initial_window_with(Some(saved()), |_| Some(true));
 
         assert_eq!(window.size, Size::new(1300.0, 800.0));
-        assert_eq!(window.position, StartPosition::At(Point::new(100.0, 50.0)));
+        assert_eq!(window.position, StartPosition::At { x: 100, y: 50 });
+    }
+
+    #[test]
+    fn the_position_comes_from_the_screen_rectangle_not_the_scaled_one() {
+        // Closed on a monitor with 150 % to the right of a 3840 px wide one: iced reports the
+        // position divided by 1.5, the screen rectangle has the real pixels.
+        let geometry = WindowGeometry {
+            x: 2800.0,
+            y: 133.3,
+            screen_rect: Some(ScreenRect {
+                left: 4200,
+                top: 200,
+                right: 5500,
+                bottom: 1000,
+            }),
+            ..saved()
+        };
+
+        let window = initial_window_with(Some(geometry), |_| Some(true));
+
+        assert_eq!(window.position, StartPosition::At { x: 4200, y: 200 });
+    }
+
+    #[test]
+    fn start_points_land_on_the_same_pixels_for_every_primary_scale() {
+        // iced multiplies the point with the scale factor of the primary monitor and rounds.
+        let placed = |point: Point, scale: f64| {
+            (
+                (f64::from(point.x) * scale).round() as i32,
+                (f64::from(point.y) * scale).round() as i32,
+            )
+        };
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0, 3.5] {
+            for (x, y) in [
+                (0, 0),
+                (4200, 200),
+                (-1500, 100),
+                (7679, 4319),
+                (-3840, -2160),
+            ] {
+                let point = point_on_primary_monitor(x, y, scale);
+                assert_eq!(placed(point, scale), (x, y), "scale {scale}");
+            }
+        }
+    }
+
+    #[test]
+    fn centered_windows_stay_centered() {
+        assert!(matches!(
+            window_position(StartPosition::Centered),
+            iced::window::Position::Centered
+        ));
     }
 
     #[test]
