@@ -535,7 +535,14 @@ mod tests {
 
     fn button_tile() -> Tile {
         let component = components::find("button").unwrap();
-        Tile::new(component, "tile".to_string(), "Tile".to_string(), 0.0, 0.0)
+        Tile::new(
+            component,
+            KeyboardLayout::default(),
+            "tile".to_string(),
+            "Tile".to_string(),
+            0.0,
+            0.0,
+        )
     }
 
     #[test]

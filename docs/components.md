@@ -47,7 +47,7 @@ The file name is the id followed by `.json`, e.g. `panel-encoder.json`. Example 
 - `id`: lowercase letters, digits, `-` and `_`, at most 32 characters. The profile stores it in `component`.
 - `name` and every `label`: a text key of the [language files](../flexpad-desktop/lang/en.lang) (e.g. `function.turn_right`), which is then shown translated, or plain text, which is shown as written.
 - `pins` and `functions`: only those of the kind, each at most once, in the order shown in the Tile Inspector.
-- `default_macro` (optional): the macro of a new tile, either `{ "chord": ["ControlLeft", "KeyC"] }` (keys pressed together, named as in the macro editor) or `{ "media": "mute" }` (`vol_up`, `vol_down`, `mute`, `next`, `prev`, `play`). Without it, the function starts empty.
+- `default_macro` (optional): the macro of a new tile, either `{ "chord": ["ControlLeft", "KeyC"] }` (keys pressed together, named as in the macro editor; letter keys move to the key with the same letter in the keyboard layout of the profile, e.g. `KeyA` to `KeyQ` on a French layout) or `{ "media": "mute" }` (`vol_up`, `vol_down`, `mute`, `next`, `prev`, `play`). Without it, the function starts empty.
 - `parameters` (optional): `type` is `number` with `min`, `max` and `default`, `choice` with `options` and `default`, or `flag` with `default`. Ranges and options must stay within what the firmware accepts. Parameters left out use the firmware's default.
 
 Files that do not follow these rules, or whose id is already used by a built-in component, are skipped. Tiles whose component is not available keep their settings, but cannot be edited until the definition is back.
@@ -77,7 +77,7 @@ Der Dateiname ist die ID mit `.json`, z. B. `panel-encoder.json`. Das [Beispiel 
 - `id`: Kleinbuchstaben, Ziffern, `-` und `_`, höchstens 32 Zeichen. Das Profil speichert sie in `component`.
 - `name` und jedes `label`: ein Textschlüssel der [Sprachdateien](../flexpad-desktop/lang/en.lang) (z. B. `function.turn_right`), der dann übersetzt angezeigt wird, oder einfacher Text, der so angezeigt wird, wie er dasteht.
 - `pins` und `functions`: nur die der Art, jeweils höchstens einmal, in der Reihenfolge, in der der Tile Inspector sie zeigt.
-- `default_macro` (optional): das Makro einer neuen Kachel, entweder `{ "chord": ["ControlLeft", "KeyC"] }` (gleichzeitig gedrückte Tasten, benannt wie im Makro-Editor) oder `{ "media": "mute" }` (`vol_up`, `vol_down`, `mute`, `next`, `prev`, `play`). Ohne Angabe beginnt die Funktion leer.
+- `default_macro` (optional): das Makro einer neuen Kachel, entweder `{ "chord": ["ControlLeft", "KeyC"] }` (gleichzeitig gedrückte Tasten, benannt wie im Makro-Editor; Buchstabentasten wandern zur Taste mit demselben Buchstaben im Tastaturlayout des Profils, z. B. `KeyA` zu `KeyQ` bei französischem Layout) oder `{ "media": "mute" }` (`vol_up`, `vol_down`, `mute`, `next`, `prev`, `play`). Ohne Angabe beginnt die Funktion leer.
 - `parameters` (optional): `type` ist `number` mit `min`, `max` und `default`, `choice` mit `options` und `default` oder `flag` mit `default`. Bereiche und Auswahlwerte müssen in dem bleiben, was die Firmware annimmt. Fehlende Parameter nutzen den Standardwert der Firmware.
 
 Dateien, die diese Regeln nicht einhalten oder deren ID schon ein eingebautes Bauteil nutzt, werden übersprungen. Kacheln, deren Bauteil fehlt, behalten ihre Einstellungen, lassen sich aber erst wieder bearbeiten, wenn die Definition zurück ist.

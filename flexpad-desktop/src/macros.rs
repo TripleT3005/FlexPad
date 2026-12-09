@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::constants;
 use crate::i18n::format_text;
-use crate::keys;
+use crate::keys::{self, KeyboardLayout};
 use crate::texts;
 use flexpad_shared::protocol::MAX_DELAY_MS;
 
@@ -66,11 +66,19 @@ pub enum Preset {
 }
 
 impl Preset {
-    pub fn to_macro(self) -> Macro {
+    pub fn to_macro(self, layout: KeyboardLayout) -> Macro {
         match self {
-            Preset::Chord(keys) => chord(keys),
+            Preset::Chord(names) => shortcut(names, layout),
         }
     }
+}
+
+pub fn shortcut<K: AsRef<str>>(names: &[K], layout: KeyboardLayout) -> Macro {
+    let codes: Vec<&str> = names
+        .iter()
+        .map(|name| keys::shortcut_key(name.as_ref(), layout))
+        .collect();
+    chord(&codes)
 }
 
 pub fn chord<K: AsRef<str>>(keys: &[K]) -> Macro {
@@ -163,7 +171,9 @@ mod tests {
             actions(
                 r#"{"actions":[{"press":"ControlLeft"},{"press":"KeyC"},{"delay":50},{"release":"KeyC"},{"release":"ControlLeft"}]}"#
             ),
-            Preset::Chord(&["ControlLeft", "KeyC"]).to_macro().actions
+            Preset::Chord(&["ControlLeft", "KeyC"])
+                .to_macro(KeyboardLayout::default())
+                .actions
         );
         assert!(actions("{}").is_empty());
     }
@@ -203,7 +213,7 @@ mod tests {
     fn chords_press_in_order_and_release_in_reverse() {
         assert_eq!(
             Preset::Chord(&["ControlLeft", "ShiftLeft", "Escape"])
-                .to_macro()
+                .to_macro(KeyboardLayout::default())
                 .actions,
             vec![
                 MacroAction::Press("ControlLeft".to_string()),
