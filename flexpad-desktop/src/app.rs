@@ -29,7 +29,7 @@ mod device;
 mod profiles;
 mod settings;
 
-use profiles::{load_profile_items, profile_load_failed};
+use profiles::{find_profile_item, load_profile_items, profile_load_failed};
 use settings::check_for_update;
 
 // UI state
@@ -276,10 +276,7 @@ impl FlexPadApp {
 
         let target_profile = user_settings
             .last_profile
-            .and_then(|last| {
-                let path = profile_path(&last);
-                profiles.iter().find(|p| p.path == path).cloned()
-            })
+            .and_then(|last| find_profile_item(&profiles, &profile_path(&last)))
             .or_else(|| profiles.first().cloned());
 
         if let Some(item) = target_profile {

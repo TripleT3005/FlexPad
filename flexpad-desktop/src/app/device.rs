@@ -2,7 +2,7 @@ use iced::Task;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use super::profiles::load_profile_items;
+use super::profiles::{find_profile_item, load_profile_items};
 use super::{DeviceTask, FlexPadApp, HIGHLIGHT_DURATION, MacroTest, MacroTestState, Message};
 use crate::components;
 use crate::config::{device_profile_name, save_profile_to_disk};
@@ -223,8 +223,7 @@ impl FlexPadApp {
         match saved {
             Ok(path) => {
                 self.saved_profiles = load_profile_items();
-                self.selected_profile =
-                    self.saved_profiles.iter().find(|p| p.path == path).cloned();
+                self.selected_profile = find_profile_item(&self.saved_profiles, &path);
 
                 self.persist_settings(self.current_profile_name.clone());
                 self.status_message = tr(texts::MESSAGE_CONFIG_LOADED);
