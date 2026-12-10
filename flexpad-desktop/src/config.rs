@@ -273,6 +273,16 @@ fn profile_path_in(dir: &Path, profile_name: &str) -> PathBuf {
     dir.join(format!("{}.json", profile_file_stem(profile_name)))
 }
 
+// Names that differ only in case lead to the same file on Windows and macOS, so the file system
+// decides whether two profile paths are the same.
+pub fn is_same_profile(a: &Path, b: &Path) -> bool {
+    a == b || is_same_file(a, b)
+}
+
+pub fn overwrites_other_profile(target: &Path, current: Option<&Path>) -> bool {
+    target.exists() && !current.is_some_and(|current| is_same_profile(current, target))
+}
+
 pub fn save_profile_to_disk(config: &Profile) -> Result<PathBuf, String> {
     save_profile_in(&profiles_dir(), config)
 }
@@ -798,6 +808,34 @@ mod tests {
 
         assert_eq!(file_names(&root), ["desk.json"]);
         assert_eq!(read_profile_file(&new_path).unwrap(), named("desk"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn saving_detects_profiles_whose_names_differ_only_in_case() {
+        let root = temp_dir("collision");
+        let desk = save_profile_in(&root, &named("Desk")).unwrap();
+        let office = save_profile_in(&root, &named("Office")).unwrap();
+        let lower_desk = profile_path_in(&root, "desk");
+        let ignores_case = lower_desk.exists();
+        if cfg!(any(windows, target_os = "macos")) {
+            assert!(ignores_case, "the temp folder should ignore case");
+        }
+
+        assert_eq!(
+            overwrites_other_profile(&lower_desk, Some(&office)),
+            ignores_case
+        );
+        assert_eq!(overwrites_other_profile(&lower_desk, None), ignores_case);
+        assert!(overwrites_other_profile(&desk, Some(&office)));
+        assert!(!overwrites_other_profile(&lower_desk, Some(&desk)));
+        assert!(!overwrites_other_profile(&desk, Some(&desk)));
+        assert!(!overwrites_other_profile(
+            &profile_path_in(&root, "Studio"),
+            Some(&office)
+        ));
+        assert_eq!(is_same_profile(&desk, &lower_desk), ignores_case);
+        assert!(!is_same_profile(&desk, &office));
         fs::remove_dir_all(root).unwrap();
     }
 
