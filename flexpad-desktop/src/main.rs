@@ -56,7 +56,7 @@ fn main() -> iced::Result {
         .window(iced::window::Settings {
             icon,
             size: window.size,
-            position: window.position.into(),
+            position: window_state::window_position(window.position),
             maximized: window.maximized,
             min_size: Some(window_state::MIN_WINDOW_SIZE),
             exit_on_close_request: false,
