@@ -29,7 +29,7 @@ FlexPad is a freely configurable macro pad based on the ESP32-S3. The board acts
 ### Hardware
 | Part | Notes |
 |---|---|
-| ESP32-S3 board with native USB | Developed with an ESP32-S3 dev module with 16 MB flash and 8 MB octal PSRAM (N16R8) |
+| ESP32-S3 board with native USB and at least 8 MB flash | Developed with an ESP32-S3 dev module with 16 MB flash and 8 MB octal PSRAM (N16R8). Boards with only 4 MB flash cannot store a profile, because the profile partition starts after the first 4 MB. |
 | Push buttons | One side to a GPIO pin, the other side to GND. Internal pull-ups are used, no resistors needed. |
 | EC11 rotary encoder (optional) | Pins A and B to two GPIO pins, the middle pin C to GND. The push button of the encoder like a normal button. |
 | Toggle switch (optional) | Like a push button: one side to a GPIO pin, the other side to GND. Closed is on, open is off. |
@@ -123,7 +123,7 @@ The app and the device talk over the USB serial port of the board (line-based te
 
 | Command | Response |
 |---|---|
-| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<serial number>,<firmware version>` |
+| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<serial number>,<firmware version>,<protocol version>` |
 | `GET_CONFIG` | `CONFIG_DATA:<profile JSON>` |
 | `SET_CONFIG:<profile JSON>` | `CONFIG_SAVED`, or `CONFIG_ERROR:<reason>` (e.g. `unusable_pin:35`, `duplicate_pin:4`) without changing the stored profile |
 | `RUN_MACRO:<function JSON>` | Runs a macro for testing, e.g. `RUN_MACRO:{"actions":[{"media":"mute"}]}`: `MACRO_QUEUED`, or `MACRO_ERROR:<reason>` |
@@ -226,7 +226,7 @@ FlexPad ist ein frei konfigurierbares Makropad auf Basis des ESP32-S3. Das Board
 ### Hardware
 | Bauteil | Hinweise |
 |---|---|
-| ESP32-S3-Board mit nativem USB | Entwickelt mit einem ESP32-S3-Dev-Module mit 16 MB Flash und 8 MB Octal-PSRAM (N16R8) |
+| ESP32-S3-Board mit nativem USB und mindestens 8 MB Flash | Entwickelt mit einem ESP32-S3-Dev-Module mit 16 MB Flash und 8 MB Octal-PSRAM (N16R8). Boards mit nur 4 MB Flash können kein Profil speichern, weil die Profil-Partition erst nach den ersten 4 MB beginnt. |
 | Taster | Eine Seite an einen GPIO-Pin, die andere an GND. Die internen Pull-ups werden genutzt, Widerstände sind nicht nötig. |
 | EC11-Drehencoder (optional) | Pins A und B an zwei GPIO-Pins, der mittlere Pin C an GND. Der Taster des Encoders wie ein normaler Taster. |
 | Kippschalter (optional) | Wie ein Taster: eine Seite an einen GPIO-Pin, die andere an GND. Geschlossen ist ein, offen ist aus. |
@@ -320,7 +320,7 @@ App und Gerät sprechen über den USB-Seriell-Port des Boards miteinander (zeile
 
 | Befehl | Antwort |
 |---|---|
-| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<Seriennummer>,<Firmware-Version>` |
+| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<Seriennummer>,<Firmware-Version>,<Protokollversion>` |
 | `GET_CONFIG` | `CONFIG_DATA:<Profil-JSON>` |
 | `SET_CONFIG:<Profil-JSON>` | `CONFIG_SAVED` oder `CONFIG_ERROR:<grund>` (z. B. `unusable_pin:35`, `duplicate_pin:4`), ohne das gespeicherte Profil zu ändern |
 | `RUN_MACRO:<funktions-JSON>` | Führt ein Makro zum Testen aus, z. B. `RUN_MACRO:{"actions":[{"media":"mute"}]}`: `MACRO_QUEUED` oder `MACRO_ERROR:<grund>` |
