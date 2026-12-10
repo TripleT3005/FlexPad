@@ -4,6 +4,18 @@ All notable changes to the FlexPad firmware for the ESP32-S3, grouped by version
 
 Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `firmware-v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt. Bis 1.1.0 erschienen Firmware und App gemeinsam; diese Versionen beschreibt der [Changelog der App](../flexpad-desktop/CHANGELOG.md).
 
+## [Unreleased]
+
+### English
+
+#### Changed
+- Updated third-party components: esp-hal 1.3.0 with esp-rtos 0.5.0, esp-bootloader-esp-idf 0.7.0, esp-backtrace 0.21.0, esp-println 0.19.0, esp-rom-sys 0.1.6, xtensa-lx-rt 0.24.0, embassy-usb 0.7.0, embassy-sync 0.9.0 and embassy-time 0.5.2. The firmware is built with the Xtensa Rust toolchain 1.100.0.0 and reads and writes the stored configuration through esp-hal's flash driver instead of esp-storage, which was discontinued.
+
+### Deutsch
+
+#### Geändert
+- Fremdkomponenten aktualisiert: esp-hal 1.3.0 mit esp-rtos 0.5.0, esp-bootloader-esp-idf 0.7.0, esp-backtrace 0.21.0, esp-println 0.19.0, esp-rom-sys 0.1.6, xtensa-lx-rt 0.24.0, embassy-usb 0.7.0, embassy-sync 0.9.0 und embassy-time 0.5.2. Die Firmware wird mit der Xtensa-Rust-Toolchain 1.100.0.0 gebaut und liest und schreibt die gespeicherte Konfiguration über den Flash-Treiber von esp-hal statt über das eingestellte esp-storage.
+
 ## [1.5.2] - 2026-12-07
 
 ### English
