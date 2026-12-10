@@ -68,9 +68,8 @@ impl FlexPadApp {
                 texts::MESSAGE_DEVICES_FOUND,
                 &[("count", &self.available_devices.len().to_string())],
             );
-            if self.selected_device.is_none() {
-                self.selected_device = self.available_devices.first().cloned();
-            }
+            self.selected_device =
+                rescanned_selection(self.selected_device.as_ref(), &self.available_devices);
         }
     }
 
@@ -364,6 +363,27 @@ impl FlexPadApp {
 }
 
 // Helpers
+
+// The previous selection carries the firmware version of the earlier scan, so it is replaced by
+// the same device from the new scan, e.g. after a firmware update.
+fn rescanned_selection(
+    previous: Option<&FlexPadDeviceInfo>,
+    devices: &[FlexPadDeviceInfo],
+) -> Option<FlexPadDeviceInfo> {
+    previous
+        .and_then(|previous| {
+            devices
+                .iter()
+                .find(|device| device.device_id == previous.device_id)
+                .or_else(|| {
+                    devices
+                        .iter()
+                        .find(|device| device.port_name == previous.port_name)
+                })
+        })
+        .or_else(|| devices.first())
+        .cloned()
+}
 
 fn tile_for_input(tiles: &[Tile], event: InputEvent) -> Option<&Tile> {
     match event {
