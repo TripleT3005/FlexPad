@@ -7,7 +7,7 @@ use serde::Deserialize;
 use crate::config::app_dirs;
 use crate::constants::MEDIA_ACTIONS;
 use crate::i18n;
-use crate::keys;
+use crate::keys::{self, KeyboardLayout};
 use crate::macros::{self, Macro};
 use flexpad_shared::components::{self as shared, functions, limits, parameters, pins};
 
@@ -52,13 +52,14 @@ pub struct Function {
 }
 
 impl Function {
-    pub fn default_macro(&self) -> Macro {
+    pub fn default_macro(&self, layout: KeyboardLayout) -> Macro {
         match &self.default_macro {
-            Some(DefaultMacro::Chord(chord)) => macros::chord(
+            Some(DefaultMacro::Chord(chord)) => macros::shortcut(
                 &chord
                     .iter()
                     .map(|key| keys::code_for(key).unwrap_or(key))
                     .collect::<Vec<_>>(),
+                layout,
             ),
             Some(DefaultMacro::Media(name)) => macros::media(name),
             None => Macro::default(),
@@ -552,6 +553,28 @@ mod tests {
     }
 
     #[test]
+    fn default_chords_press_the_letters_of_the_keyboard_layout() {
+        let function = Function {
+            id: "press".to_string(),
+            label: "P".to_string(),
+            default_macro: Some(DefaultMacro::Chord(vec![
+                "ControlLeft".to_string(),
+                "a".to_string(),
+            ])),
+        };
+        let french = KeyboardLayout::from_name("fr").unwrap();
+
+        assert_eq!(
+            function.default_macro(french),
+            macros::chord(&["ControlLeft", "KeyQ"])
+        );
+        assert_eq!(
+            function.default_macro(KeyboardLayout::default()),
+            macros::chord(&["ControlLeft", "KeyA"])
+        );
+    }
+
+    #[test]
     fn built_in_components_keep_their_defaults() {
         let button = component("button");
         let encoder = component("ec11");
@@ -566,11 +589,16 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["on", "off"]
         );
-        assert!(switch.functions[0].default_macro().actions.is_empty());
+        assert!(
+            switch.functions[0]
+                .default_macro(KeyboardLayout::default())
+                .actions
+                .is_empty()
+        );
         assert_eq!(switch.parameter("debounce_ms").unwrap().default_value(), 10);
         assert_eq!(button.kind, "button");
         assert_eq!(
-            button.functions[0].default_macro(),
+            button.functions[0].default_macro(KeyboardLayout::default()),
             macros::chord(&["ControlLeft", "KeyC"])
         );
         assert_eq!(encoder.kind, "encoder");
@@ -590,8 +618,16 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["turn_right", "turn_left", "press", LONG_PRESS_FUNCTION]
         );
-        assert_eq!(encoder.functions[2].default_macro(), macros::media("mute"));
-        assert!(encoder.functions[3].default_macro().actions.is_empty());
+        assert_eq!(
+            encoder.functions[2].default_macro(KeyboardLayout::default()),
+            macros::media("mute")
+        );
+        assert!(
+            encoder.functions[3]
+                .default_macro(KeyboardLayout::default())
+                .actions
+                .is_empty()
+        );
         assert_eq!(
             button
                 .functions
@@ -698,7 +734,12 @@ mod tests {
 
         let encoder = parse("ky-040", &definition("ky-040", "encoder", "")).unwrap();
         assert!(encoder.parameters.is_empty());
-        assert!(encoder.functions[0].default_macro().actions.is_empty());
+        assert!(
+            encoder.functions[0]
+                .default_macro(KeyboardLayout::default())
+                .actions
+                .is_empty()
+        );
 
         let extra = r#","parameters":[{"id":"steps_per_detent","label":"Steps","type":"choice","options":[2,4],"default":2}]"#;
         let encoder = parse("ec12", &definition("ec12", "encoder", extra)).unwrap();

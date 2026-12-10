@@ -243,6 +243,7 @@ fn firmware_update_needs_a_device_and_an_idle_port() {
 fn wired_app() -> FlexPadApp {
     let mut button = Tile::new(
         components::find("button").unwrap(),
+        KeyboardLayout::default(),
         "copy".to_string(),
         "Copy".to_string(),
         0.0,
@@ -251,6 +252,7 @@ fn wired_app() -> FlexPadApp {
     button.set_pin("switch", Some(4));
     let mut encoder = Tile::new(
         components::find("ec11").unwrap(),
+        KeyboardLayout::default(),
         "volume".to_string(),
         "Volume".to_string(),
         0.0,
@@ -291,6 +293,7 @@ fn switch_events_show_on_and_off() {
     let mut app = wired_app();
     let mut switch = Tile::new(
         components::find("toggle-switch").unwrap(),
+        KeyboardLayout::default(),
         "light".to_string(),
         "Light".to_string(),
         0.0,
@@ -573,5 +576,25 @@ fn added_tiles_get_unique_ids() {
     assert_eq!(
         app.tiles.last().map(|tile| tile.id.as_str()),
         Some("tile_5")
+    );
+}
+
+#[test]
+fn presets_press_the_letters_of_the_profile_layout() {
+    let mut app = wired_app();
+    app.keyboard_layout = KeyboardLayout::from_name("fr").unwrap();
+    app.selected_tile_id = Some("copy".to_string());
+
+    let _ = app.update(Message::ApplyPreset(
+        "press".to_string(),
+        Preset::Chord(&["ControlLeft", "KeyA"]),
+    ));
+
+    assert_eq!(
+        app.tiles[0].macro_for("press")[..2],
+        [
+            MacroAction::Press("ControlLeft".to_string()),
+            MacroAction::Press("KeyQ".to_string()),
+        ]
     );
 }

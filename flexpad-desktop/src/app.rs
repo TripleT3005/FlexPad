@@ -578,7 +578,8 @@ impl FlexPadApp {
             }
             Message::ApplyPreset(function, preset) => {
                 self.ui.raw_macro_input = None;
-                self.edit_macro(&function, |value| *value = preset.to_macro());
+                let layout = self.keyboard_layout;
+                self.edit_macro(&function, |value| *value = preset.to_macro(layout));
             }
         }
         Task::none()
@@ -615,6 +616,7 @@ impl FlexPadApp {
         let new_id = next_tile_id(&self.tiles);
         let new_tile = Tile::new(
             component,
+            self.keyboard_layout,
             new_id.clone(),
             format!("{} {}", component, self.tiles.len() + 1),
             60.0,
