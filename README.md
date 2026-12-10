@@ -165,14 +165,14 @@ Without further setup the app is built without firmware, and firmware updates ar
 The icons in [`assets/icons`](assets/icons) (ICO and PNG in all common sizes) are generated from `icon.svg` with [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs), which needs Node.js and Edge or Chrome: `node render-icons.mjs assets/icons`. The app, the setup, the Linux and macOS packages and the release announcement take their icon from there.
 
 #### Firmware
-The firmware in `flexpad-firmware/` needs the Xtensa Rust toolchain and `espflash`:
+The firmware in `flexpad-firmware/` needs `espflash` and the Xtensa Rust toolchain in the version the workflows use (`ESP_TOOLCHAIN_VERSION`; newer ones do not link with esp-hal 1.2):
 
 ```
 cargo install espup espflash --locked
-espup install --targets esp32s3
+espup install --targets esp32s3 --toolchain-version 1.97.0.0
 ```
 
-Afterwards, open a new terminal (Linux and macOS: `. ~/export-esp.sh`) and build. The repository does not pin the toolchain, so select it once for the folder with `rustup override set esp` (stored in rustup, not in the repository) or call `cargo +esp …`:
+Afterwards, open a new terminal (Linux and macOS: `. ~/export-esp.sh`) and build. The repository does not select the toolchain itself, so select it once for the folder with `rustup override set esp` (stored in rustup, not in the repository) or call `cargo +esp …`:
 
 ```
 cd flexpad-firmware
@@ -362,14 +362,14 @@ Ohne weitere Einstellung wird die App ohne Firmware gebaut, Firmware-Updates sin
 Die Icons in [`assets/icons`](assets/icons) (ICO und PNG in allen gängigen Größen) entstehen aus `icon.svg` mit [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs), das Node.js und Edge oder Chrome braucht: `node render-icons.mjs assets/icons`. App, Setup, Linux- und macOS-Pakete und die Release-Ankündigung nehmen ihr Icon von dort.
 
 #### Firmware
-Die Firmware in `flexpad-firmware/` braucht die Xtensa-Rust-Toolchain und `espflash`:
+Die Firmware in `flexpad-firmware/` braucht `espflash` und die Xtensa-Rust-Toolchain in der Version, die die Workflows nutzen (`ESP_TOOLCHAIN_VERSION`; neuere lassen sich mit esp-hal 1.2 nicht linken):
 
 ```
 cargo install espup espflash --locked
-espup install --targets esp32s3
+espup install --targets esp32s3 --toolchain-version 1.97.0.0
 ```
 
-Danach ein neues Terminal öffnen (Linux und macOS: `. ~/export-esp.sh`) und bauen. Das Repo legt die Toolchain nicht fest; sie wird einmalig für den Ordner mit `rustup override set esp` gewählt (gespeichert bei rustup, nicht im Repo) oder per `cargo +esp …` aufgerufen:
+Danach ein neues Terminal öffnen (Linux und macOS: `. ~/export-esp.sh`) und bauen. Das Repo wählt die Toolchain nicht selbst aus; sie wird einmalig für den Ordner mit `rustup override set esp` gewählt (gespeichert bei rustup, nicht im Repo) oder per `cargo +esp …` aufgerufen:
 
 ```
 cd flexpad-firmware

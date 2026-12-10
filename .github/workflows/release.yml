@@ -119,6 +119,8 @@ jobs:
       # Pinned by hand because Dependabot does not update cargo install; keep ESPUP_VERSION in step with ci-firmware.yml.
       ESPUP_VERSION: 0.19.0
       ESPFLASH_VERSION: 4.7.0
+      # esp-hal 1.2 does not link with 1.100.0.0 or newer; raise it together with esp-hal and in step with ci-firmware.yml and README.md.
+      ESP_TOOLCHAIN_VERSION: 1.97.0.0
     steps:
       - uses: actions/checkout@v7
         with:
@@ -147,7 +149,7 @@ jobs:
           # Only espup needs the token, against the rate limit of the GitHub API.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          espup install --targets esp32s3 --export-file "$HOME/export-esp.sh"
+          espup install --targets esp32s3 --toolchain-version "$ESP_TOOLCHAIN_VERSION" --export-file "$HOME/export-esp.sh"
           # Selected here instead of a rust-toolchain.toml, which Dependabot cannot resolve without espup.
           echo "RUSTUP_TOOLCHAIN=esp" >> "$GITHUB_ENV"
 
