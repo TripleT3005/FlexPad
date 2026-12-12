@@ -16,6 +16,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Security
 - Updated *serde_json* to 1.0.157, which fixes a crash on specially crafted JSON (RUSTSEC-2026-0650), for example in an imported profile.
+- The update check now offers the hybrid post-quantum key exchange X25519MLKEM768. With a server that supports it, a recorded connection is protected against being decrypted later with a quantum computer. For this, FlexPad now takes its TLS cryptography from *aws-lc-rs* instead of *ring*. The other libraries FlexPad is built from are updated as well.
 
 ### Deutsch
 
@@ -27,6 +28,7 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Sicherheit
 - *serde_json* auf 1.0.157 aktualisiert, das einen Absturz bei präpariertem JSON behebt (RUSTSEC-2026-0650), etwa in einem importierten Profil.
+- Die Update-Prüfung bietet jetzt den hybriden Post-Quanten-Schlüsselaustausch X25519MLKEM768 an. Mit einem Server, der ihn unterstützt, ist eine mitgeschnittene Verbindung davor geschützt, später mit einem Quantencomputer entschlüsselt zu werden. Dafür nimmt FlexPad die Kryptografie für TLS jetzt aus *aws-lc-rs* statt aus *ring*. Die übrigen Bibliotheken, aus denen FlexPad gebaut wird, sind ebenfalls aktualisiert.
 
 ## [1.8.2] - 2026-12-07
 
