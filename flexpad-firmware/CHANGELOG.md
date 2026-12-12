@@ -13,6 +13,7 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 
 #### Security
 - Updated *heapless* to 0.9.4, which fixes several memory-safety bugs in its data structures (RUSTSEC-2026-0574 to RUSTSEC-2026-0582). The firmware uses them indirectly through embassy-sync. The other libraries the firmware is built from are updated to their latest compatible versions as well.
+- When a smaller configuration replaces a larger one, the rest of the older configuration, such as macro texts, no longer stays behind in the flash memory of the device. Saving erases these leftovers; if the configuration does not get smaller, saving keeps its short pause.
 
 ### Deutsch
 
@@ -21,6 +22,7 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 
 #### Sicherheit
 - *heapless* auf 0.9.4 aktualisiert, das mehrere Speicherfehler in seinen Datenstrukturen behebt (RUSTSEC-2026-0574 bis RUSTSEC-2026-0582). Die Firmware nutzt sie indirekt über embassy-sync. Die übrigen Bibliotheken, aus denen die Firmware gebaut wird, sind ebenfalls auf dem neuesten passenden Stand.
+- Ersetzt eine kleinere Konfiguration eine größere, bleibt der Rest der älteren Konfiguration, etwa Makrotexte, nicht mehr im Flash-Speicher des Geräts zurück. Das Speichern löscht diese Reste; wird die Konfiguration nicht kleiner, bleibt die Pause beim Speichern kurz.
 
 ## [1.5.2] - 2026-12-07
 
