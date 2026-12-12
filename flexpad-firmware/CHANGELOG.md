@@ -11,10 +11,16 @@ Alle wichtigen Änderungen an der FlexPad-Firmware für den ESP32-S3, gegliedert
 #### Changed
 - Updated third-party components: esp-hal 1.3.0 with esp-rtos 0.5.0, esp-bootloader-esp-idf 0.7.0, esp-backtrace 0.21.0, esp-println 0.19.0, esp-rom-sys 0.1.6, xtensa-lx-rt 0.24.0, embassy-usb 0.7.0, embassy-sync 0.9.0 and embassy-time 0.5.2. The firmware is built with the Xtensa Rust toolchain 1.100.0.0 and reads and writes the stored configuration through esp-hal's flash driver instead of esp-storage, which was discontinued.
 
+#### Security
+- Updated *heapless* to 0.9.4, which fixes several memory-safety bugs in its data structures (RUSTSEC-2026-0574 to RUSTSEC-2026-0582). The firmware uses them indirectly through embassy-sync. The other libraries the firmware is built from are updated to their latest compatible versions as well.
+
 ### Deutsch
 
 #### Geändert
 - Fremdkomponenten aktualisiert: esp-hal 1.3.0 mit esp-rtos 0.5.0, esp-bootloader-esp-idf 0.7.0, esp-backtrace 0.21.0, esp-println 0.19.0, esp-rom-sys 0.1.6, xtensa-lx-rt 0.24.0, embassy-usb 0.7.0, embassy-sync 0.9.0 und embassy-time 0.5.2. Die Firmware wird mit der Xtensa-Rust-Toolchain 1.100.0.0 gebaut und liest und schreibt die gespeicherte Konfiguration über den Flash-Treiber von esp-hal statt über das eingestellte esp-storage.
+
+#### Sicherheit
+- *heapless* auf 0.9.4 aktualisiert, das mehrere Speicherfehler in seinen Datenstrukturen behebt (RUSTSEC-2026-0574 bis RUSTSEC-2026-0582). Die Firmware nutzt sie indirekt über embassy-sync. Die übrigen Bibliotheken, aus denen die Firmware gebaut wird, sind ebenfalls auf dem neuesten passenden Stand.
 
 ## [1.5.2] - 2026-12-07
 
