@@ -4,9 +4,12 @@ All notable changes to the FlexPad configurator (desktop app), grouped by versio
 
 Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt. Bis 1.1.0 erschienen App und Firmware gemeinsam, diese Abschnitte nennen daher auch Änderungen an der Firmware; seitdem hat die Firmware ihren eigenen [Changelog](../flexpad-firmware/CHANGELOG.md).
 
-## [Unreleased]
+## [1.8.3] - 2026-12-13
 
 ### English
+
+#### Changed
+- Includes firmware 1.5.3.
 
 #### Fixed
 - Saving a profile under a name that differs from another profile only in case (e.g. `desk` and `Desk`) now asks before overwriting it, as for any existing profile. Before, it replaced the other profile on Windows and macOS without asking.
@@ -19,6 +22,9 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - The update check now offers the hybrid post-quantum key exchange X25519MLKEM768. With a server that supports it, a recorded connection is protected against being decrypted later with a quantum computer. For this, FlexPad now takes its TLS cryptography from *aws-lc-rs* instead of *ring*. The other libraries FlexPad is built from are updated as well.
 
 ### Deutsch
+
+#### Geändert
+- Enthält Firmware 1.5.3.
 
 #### Behoben
 - Wer ein Profil unter einem Namen speichert, der sich von einem anderen Profil nur in der Groß-/Kleinschreibung unterscheidet (z. B. `desk` und `Desk`), wird jetzt vor dem Überschreiben gefragt wie bei jedem vorhandenen Profil. Bisher wurde das andere Profil unter Windows und macOS ohne Rückfrage ersetzt.
