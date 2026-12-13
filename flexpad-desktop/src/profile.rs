@@ -34,7 +34,14 @@ pub struct Tile {
 }
 
 impl Tile {
-    pub fn new(component: &Component, id: String, display_name: String, x: f32, y: f32) -> Self {
+    pub fn new(
+        component: &Component,
+        layout: KeyboardLayout,
+        id: String,
+        display_name: String,
+        x: f32,
+        y: f32,
+    ) -> Self {
         Self {
             id,
             display_name,
@@ -49,7 +56,7 @@ impl Tile {
             functions: component
                 .functions
                 .iter()
-                .map(|function| (function.id.clone(), function.default_macro()))
+                .map(|function| (function.id.clone(), function.default_macro(layout)))
                 .collect(),
             x,
             y,
@@ -121,6 +128,7 @@ impl Default for Profile {
             DEFAULT_PROFILE_NAME.to_string(),
             vec![Tile::new(
                 components::default_component(),
+                KeyboardLayout::default(),
                 "tile_1".to_string(),
                 "Button 1".to_string(),
                 60.0,
@@ -246,6 +254,7 @@ fn migrate_legacy(value: serde_json::Value) -> Result<Profile, String> {
     for (index, (pin, macro_text)) in assigned_pins.enumerate() {
         let mut tile = Tile::new(
             legacy_component(LegacyTileType::Button),
+            KeyboardLayout::default(),
             format!("tile_gpio_{pin}"),
             format!("GPIO {pin}"),
             60.0 + (index % LEGACY_TILES_PER_ROW) as f32 * LEGACY_PIN_SPACING,
@@ -272,6 +281,7 @@ fn migrate_tile(legacy: LegacyTile) -> Tile {
     let component = legacy_component(legacy.tile_type);
     let mut tile = Tile::new(
         component,
+        KeyboardLayout::default(),
         legacy.id,
         legacy.display_name,
         legacy.x,
@@ -311,6 +321,7 @@ mod tests {
     fn new_tiles_use_component_defaults() {
         let tile = Tile::new(
             components::find("ec11").unwrap(),
+            KeyboardLayout::default(),
             "t".to_string(),
             "Volume".to_string(),
             0.0,
@@ -384,6 +395,7 @@ mod tests {
     fn set_pin_none_removes_the_role() {
         let mut tile = Tile::new(
             components::find("button").unwrap(),
+            KeyboardLayout::default(),
             "t".to_string(),
             "B".to_string(),
             0.0,

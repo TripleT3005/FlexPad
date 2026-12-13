@@ -18,6 +18,16 @@ mod tests {
     const RELEASE_WORKFLOW: &str = include_str!("../../.github/workflows/release.yml");
     const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
     const UNRELEASED: &str = "Unreleased";
+    const RELEASE_1_2_3: &str = "## [1.2.3] - 2026-01-01
+
+### English
+
+- New
+
+### Deutsch
+
+- Neu
+";
 
     // Helpers
 
@@ -67,6 +77,43 @@ mod tests {
         }
     }
 
+    fn assert_newest_release_is(changelog: &str, version: &str) {
+        let newest = changelog_headings(changelog).find(|name| *name != UNRELEASED);
+        assert!(
+            newest == Some(version),
+            "the newest version section of the changelog must be [{version}], not {newest:?}"
+        );
+        let section = changelog_section(changelog, version).unwrap_or_default();
+        let date = section
+            .lines()
+            .next()
+            .and_then(|heading| heading.strip_prefix("- "));
+        assert!(
+            date.is_some_and(is_date),
+            "the heading of [{version}] must be '## [{version}] - YYYY-MM-DD'"
+        );
+        assert!(
+            section.contains("### English") && section.contains("### Deutsch"),
+            "the [{version}] section needs English and Deutsch"
+        );
+    }
+
+    fn is_date(text: &str) -> bool {
+        let number = |part: &str, digits: usize| {
+            (part.len() == digits && part.bytes().all(|byte| byte.is_ascii_digit()))
+                .then(|| part.parse::<u32>().ok())
+                .flatten()
+        };
+        let parts: Vec<&str> = text.split('-').collect();
+        let [year, month, day] = parts.as_slice() else {
+            return false;
+        };
+        matches!(
+            (number(year, 4), number(month, 2), number(day, 2)),
+            (Some(_), Some(1..=12), Some(1..=31))
+        )
+    }
+
     fn contains_version_literal(line: &str) -> bool {
         line.split(|c: char| !c.is_ascii_digit() && c != '.')
             .any(|word| word.split('.').filter(|part| !part.is_empty()).count() >= 3)
@@ -93,11 +140,22 @@ mod tests {
         assert_unreleased_is_valid(APP_CHANGELOG);
     }
 
+    #[test]
+    fn newest_app_changelog_section_matches_the_version() {
+        assert_newest_release_is(APP_CHANGELOG, APP_VERSION);
+    }
+
     // Firmware
 
     #[test]
     fn firmware_changelog_keeps_unreleased_on_top() {
         assert_unreleased_is_valid(FIRMWARE_CHANGELOG);
+    }
+
+    #[test]
+    fn newest_firmware_changelog_section_matches_the_version() {
+        let firmware = package_version(FIRMWARE_MANIFEST).expect("firmware version");
+        assert_newest_release_is(FIRMWARE_CHANGELOG, firmware);
     }
 
     #[test]
@@ -289,5 +347,91 @@ mod tests {
         assert!(contains_version_literal("AppVersion=1.2.3"));
         assert!(!contains_version_literal("AppVersion={#AppVersion}"));
         assert!(!contains_version_literal("MinVersion=10.0"));
+        assert!(is_date("2026-12-07"));
+        assert!(!is_date("2026-13-01"));
+        assert!(!is_date("2026-12-7"));
+        assert!(!is_date("07.12.2026"));
+        assert!(!is_date("2026-12-07 (beta)"));
+    }
+
+    #[test]
+    fn newest_release_section_is_validated() {
+        assert_newest_release_is(
+            &format!(
+                "# Changelog
+
+## [Unreleased]
+
+{RELEASE_1_2_3}
+## [1.2.2] - 2025-12-01
+"
+            ),
+            "1.2.3",
+        );
+        assert_newest_release_is(
+            &format!(
+                "# Changelog
+
+{RELEASE_1_2_3}"
+            ),
+            "1.2.3",
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "must be [1.2.4], not Some(\"1.2.3\")")]
+    fn version_without_changelog_section_is_rejected() {
+        assert_newest_release_is(
+            &format!(
+                "# Changelog
+
+## [Unreleased]
+
+{RELEASE_1_2_3}"
+            ),
+            "1.2.4",
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "must be [1.2.3], not None")]
+    fn changelog_without_version_sections_is_rejected() {
+        assert_newest_release_is(
+            "# Changelog
+
+## [Unreleased]
+",
+            "1.2.3",
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "must be '## [1.2.3] - YYYY-MM-DD'")]
+    fn version_heading_without_date_is_rejected() {
+        assert_newest_release_is(
+            &format!(
+                "# Changelog
+
+{}",
+                RELEASE_1_2_3.replace(" - 2026-01-01", "")
+            ),
+            "1.2.3",
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "[1.2.3] section needs English and Deutsch")]
+    fn version_section_in_one_language_is_rejected() {
+        assert_newest_release_is(
+            "# Changelog
+
+## [1.2.3] - 2026-01-01
+
+### English
+
+- New
+",
+            "1.2.3",
+        );
     }
 }

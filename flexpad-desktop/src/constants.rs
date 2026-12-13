@@ -76,24 +76,72 @@ pub const PRESETS: &[(&str, Preset)] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::macros::MacroAction;
+    use crate::keys::KeyboardLayout;
+    use crate::macros::{Macro, MacroAction};
 
     // Presets
 
+    fn pressed_keys(value: &Macro) -> Vec<&str> {
+        value
+            .actions
+            .iter()
+            .filter_map(|action| match action {
+                MacroAction::Press(key) => Some(key.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn preset(name: &str) -> Preset {
+        PRESETS
+            .iter()
+            .find(|(known, _)| *known == name)
+            .map(|&(_, preset)| preset)
+            .unwrap()
+    }
+
     #[test]
     fn presets_use_position_names_known_to_the_firmware() {
-        for (name, preset) in PRESETS {
-            let mut migrated = preset.to_macro();
-            migrated.migrate_keys();
-            assert_eq!(migrated, preset.to_macro(), "{name}");
-            for action in preset.to_macro().actions {
-                if let MacroAction::Press(key) | MacroAction::Release(key) = action {
-                    assert!(
-                        flexpad_shared::keys::key_from_name(&key).is_some(),
-                        "{name}: {key}"
-                    );
+        for layout in KeyboardLayout::all() {
+            for (name, preset) in PRESETS {
+                let mut migrated = preset.to_macro(layout);
+                migrated.migrate_keys();
+                assert_eq!(migrated, preset.to_macro(layout), "{name}");
+                for action in preset.to_macro(layout).actions {
+                    if let MacroAction::Press(key) | MacroAction::Release(key) = action {
+                        assert!(
+                            flexpad_shared::keys::key_from_name(&key).is_some(),
+                            "{name}: {key}"
+                        );
+                    }
                 }
             }
         }
+    }
+
+    #[test]
+    fn presets_press_the_letters_of_the_keyboard_layout() {
+        let french = KeyboardLayout::from_name("fr").unwrap();
+
+        assert_eq!(
+            pressed_keys(&preset(texts::PRESET_SELECT_ALL).to_macro(french)),
+            ["ControlLeft", "KeyQ"]
+        );
+        assert_eq!(
+            pressed_keys(&preset(texts::PRESET_CLOSE_TAB).to_macro(french)),
+            ["ControlLeft", "KeyZ"]
+        );
+        assert_eq!(
+            pressed_keys(&preset(texts::PRESET_COPY).to_macro(french)),
+            ["ControlLeft", "KeyC"]
+        );
+        assert_eq!(
+            pressed_keys(&preset(texts::PRESET_EMOJI_PICKER).to_macro(french)),
+            ["MetaLeft", "Period"]
+        );
+        assert_eq!(
+            pressed_keys(&preset(texts::PRESET_SELECT_ALL).to_macro(KeyboardLayout::default())),
+            ["ControlLeft", "KeyA"]
+        );
     }
 }

@@ -356,6 +356,24 @@ pub fn label_for(name: &str, layout: KeyboardLayout) -> String {
         .map_or_else(|| name.to_string(), |key| key.label(layout).to_string())
 }
 
+// Shortcuts
+
+// Programs match shortcuts by the letter a key types, not by its position, so a letter of a
+// shortcut moves to the position that carries it in the layout (KeyA to KeyQ on a French
+// keyboard). Other keys keep their position.
+pub fn shortcut_key(code: &str, layout: KeyboardLayout) -> &str {
+    let Some(letter) = code
+        .strip_prefix("Key")
+        .filter(|letter| letter.len() == 1 && letter.bytes().all(|byte| byte.is_ascii_uppercase()))
+    else {
+        return code;
+    };
+    KEYS.iter()
+        .filter(|key| matches!(key.label, Label::Plain(_) | Label::Layout))
+        .find(|key| key.label(layout) == letter)
+        .map_or(code, |key| key.code)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -549,5 +567,50 @@ mod tests {
     #[test]
     fn unknown_names_are_shown_as_they_are() {
         assert_eq!(label_for("hyper", layout("de")), "hyper");
+    }
+
+    // Shortcuts
+
+    #[test]
+    fn shortcut_letters_move_to_their_position_in_the_layout() {
+        let cases = [
+            ("fr", "KeyA", "KeyQ"),
+            ("fr", "KeyQ", "KeyA"),
+            ("fr", "KeyW", "KeyZ"),
+            ("fr", "KeyZ", "KeyW"),
+            ("fr", "KeyM", "Semicolon"),
+            ("fr", "KeyC", "KeyC"),
+            ("de", "KeyZ", "KeyY"),
+            ("de", "KeyY", "KeyZ"),
+            ("us", "KeyZ", "KeyZ"),
+        ];
+        for (code, key, expected) in cases {
+            assert_eq!(shortcut_key(key, layout(code)), expected, "{code}: {key}");
+        }
+    }
+
+    #[test]
+    fn shortcut_keys_other_than_letters_keep_their_position() {
+        for key in [
+            "ControlLeft",
+            "Period",
+            "Semicolon",
+            "F4",
+            "Digit1",
+            "hyper",
+        ] {
+            assert_eq!(shortcut_key(key, layout("fr")), key);
+        }
+    }
+
+    #[test]
+    fn every_layout_has_a_position_for_each_shortcut_letter() {
+        for layout in KeyboardLayout::all() {
+            for letter in 'A'..='Z' {
+                let code = format!("Key{letter}");
+                let key = find(shortcut_key(&code, layout)).unwrap();
+                assert_eq!(key.label(layout), letter.to_string(), "{layout:?}");
+            }
+        }
     }
 }

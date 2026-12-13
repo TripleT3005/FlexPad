@@ -3,8 +3,9 @@ use std::path::{Path, PathBuf};
 
 use super::{FlexPadApp, Message, ProfileItem};
 use crate::config::{
-    export_profile, list_saved_profiles, profile_file_stem, profile_path, read_profile_file,
-    replace_profile_on_disk, save_profile_to_disk, unique_profile_name,
+    export_profile, is_same_profile, list_saved_profiles, overwrites_other_profile,
+    profile_file_stem, profile_path, read_profile_file, replace_profile_on_disk,
+    save_profile_to_disk, unique_profile_name,
 };
 use crate::file_dialog::{self, DialogError, DialogKind, DialogRequest, DialogResult};
 use crate::i18n::{format_text, text as tr};
@@ -37,10 +38,8 @@ impl FlexPadApp {
 
     pub(super) fn handle_save_profile(&mut self) {
         let target_path = profile_path(&self.current_profile_name);
-        let name_collision = self.saved_profiles.iter().any(|p| {
-            p.path == target_path
-                && Some(&p.path) != self.selected_profile.as_ref().map(|s| &s.path)
-        });
+        let current_path = self.selected_profile.as_ref().map(|s| s.path.as_path());
+        let name_collision = overwrites_other_profile(&target_path, current_path);
 
         if name_collision && !self.ui.pending_overwrite {
             self.ui.pending_overwrite = true;
@@ -65,8 +64,7 @@ impl FlexPadApp {
         match saved {
             Ok(path) => {
                 self.saved_profiles = load_profile_items();
-                self.selected_profile =
-                    self.saved_profiles.iter().find(|p| p.path == path).cloned();
+                self.selected_profile = find_profile_item(&self.saved_profiles, &path);
 
                 self.persist_settings(self.current_profile_name.clone());
                 self.status_message = tr(texts::MESSAGE_PROFILE_SAVED);
@@ -91,8 +89,7 @@ impl FlexPadApp {
         match save_profile_to_disk(&self.current_profile()) {
             Ok(path) => {
                 self.saved_profiles = load_profile_items();
-                self.selected_profile =
-                    self.saved_profiles.iter().find(|p| p.path == path).cloned();
+                self.selected_profile = find_profile_item(&self.saved_profiles, &path);
 
                 self.ui.macro_test = None;
                 self.persist_settings(new_name.clone());
@@ -221,11 +218,7 @@ impl FlexPadApp {
         self.tiles = imported.tiles;
         self.current_profile_name = imported.profile_name.clone();
         self.saved_profiles = load_profile_items();
-        self.selected_profile = self
-            .saved_profiles
-            .iter()
-            .find(|p| p.path == saved_path)
-            .cloned();
+        self.selected_profile = find_profile_item(&self.saved_profiles, &saved_path);
         self.ui.pending_overwrite = false;
         self.selected_tile_id = None;
         self.ui.expanded_functions.clear();
@@ -257,6 +250,13 @@ pub(super) fn profile_load_failed(item: &ProfileItem, error: &str) -> String {
         texts::MESSAGE_PROFILE_LOAD_FAILED,
         &[("name", &item.name), ("error", error)],
     )
+}
+
+pub(super) fn find_profile_item(items: &[ProfileItem], path: &Path) -> Option<ProfileItem> {
+    items
+        .iter()
+        .find(|item| is_same_profile(&item.path, path))
+        .cloned()
 }
 
 pub(super) fn load_profile_items() -> Vec<ProfileItem> {

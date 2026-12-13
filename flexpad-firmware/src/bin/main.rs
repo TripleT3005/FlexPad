@@ -14,18 +14,23 @@ use embassy_time::{Instant, Timer};
 use embassy_usb::{
     Builder,
     class::{
-        cdc_acm::{self, CdcAcmClass},
-        hid::{self, HidBootProtocol, HidSubclass, HidWriter},
+        cdc_acm::device::{self as cdc_acm, CdcAcmClass},
+        hid::{
+            HidBootProtocol, HidSubclass,
+            device::{self as hid, HidWriter},
+        },
     },
     driver::EndpointError,
 };
-use embedded_storage::nor_flash::{NorFlash, ReadNorFlash};
 use esp_backtrace as _;
-use esp_bootloader_esp_idf::partitions::{self, PARTITION_TABLE_MAX_LEN};
+use esp_bootloader_esp_idf::partitions::{
+    self, FlashRegion, FlashStorage, PARTITION_TABLE_MAX_LEN,
+};
 use esp_hal::{
     clock::CpuClock,
     delay::Delay,
     efuse,
+    flash::{self, Flash},
     gpio::{AnyPin, Input, InputConfig, Pull},
     peripherals::LPWR,
     system,
@@ -35,7 +40,6 @@ use esp_hal::{
         embassy_usb_device::{Config, Driver},
     },
 };
-use esp_storage::{FlashStorage, FlashStorageError};
 use flexpad_firmware::{
     buttons::{Debouncer, Edge, POLL_INTERVAL_MS},
     config::{
@@ -81,6 +85,7 @@ type Inputs = [Input<'static>; INPUT_PINS.len()];
 // Static state
 
 static SERIAL_NUMBER: StaticCell<TextBuffer<32>> = StaticCell::new();
+static FLASH: StaticCell<FlashStorage<'static>> = StaticCell::new();
 static EP_OUT_BUFFER: ConstStaticCell<[u8; 1024]> = ConstStaticCell::new([0; 1024]);
 static CONFIG_DESCRIPTOR: ConstStaticCell<[u8; 256]> = ConstStaticCell::new([0; 256]);
 static BOS_DESCRIPTOR: ConstStaticCell<[u8; 256]> = ConstStaticCell::new([0; 256]);
@@ -119,7 +124,7 @@ async fn main(_spawner: Spawner) -> ! {
     let peripherals = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     let serial_number = SERIAL_NUMBER.init(TextBuffer::new());
     let mac: [u8; 6] = efuse::base_mac_address()
@@ -130,9 +135,10 @@ async fn main(_spawner: Spawner) -> ! {
     let serial_number: &'static TextBuffer<32> = serial_number;
     let serial_number = serial_number.as_str();
 
-    let config: &'static SharedConfig = CONFIG.init(Mutex::new(ConfigState::load(
-        FlashStorage::new(peripherals.FLASH),
-    )));
+    let flash = Flash::new(peripherals.FLASH, flash::Config::default())
+        .ok()
+        .map(|flash| FLASH.init(flash));
+    let config: &'static SharedConfig = CONFIG.init(Mutex::new(ConfigState::load(flash)));
 
     let input_pins: [AnyPin<'static>; INPUT_PINS.len()] = [
         peripherals.GPIO1.into(),
@@ -182,10 +188,13 @@ async fn main(_spawner: Spawner) -> ! {
         &mut [],
         CONTROL_BUFFER.take(),
     );
+    let mut serial_config = cdc_acm::Config::new();
+    serial_config.out_endpoint_options.max_packet_size = Some(MAX_PACKET_SIZE as u16);
+    serial_config.in_endpoint_options.max_packet_size = Some(MAX_PACKET_SIZE as u16);
     let mut serial = CdcAcmClass::new(
         &mut builder,
         CDC_STATE.init(cdc_acm::State::new()),
-        MAX_PACKET_SIZE as u16,
+        serial_config,
     );
     let mut keyboard = HidWriter::<_, MAX_REPORT_SIZE>::new(
         &mut builder,
@@ -197,6 +206,7 @@ async fn main(_spawner: Spawner) -> ! {
             max_packet_size: HID_PACKET_SIZE,
             hid_subclass: HidSubclass::No,
             hid_boot_protocol: HidBootProtocol::None,
+            interface_name: None,
         },
     );
     let mut usb_device = builder.build();
@@ -357,24 +367,21 @@ enum SaveError {
     Storage,
 }
 
-struct PartitionFlash {
-    storage: FlashStorage<'static>,
-    offset: u32,
-}
+struct PartitionFlash(FlashRegion<'static, 'static>);
 
 impl ConfigFlash for PartitionFlash {
-    type Error = FlashStorageError;
+    type Error = partitions::Error;
 
     fn read(&mut self, offset: u32, bytes: &mut [u8]) -> Result<(), Self::Error> {
-        ReadNorFlash::read(&mut self.storage, self.offset + offset, bytes)
+        self.0.read(offset, bytes)
     }
 
     fn write(&mut self, offset: u32, bytes: &[u8]) -> Result<(), Self::Error> {
-        NorFlash::write(&mut self.storage, self.offset + offset, bytes)
+        self.0.write(offset, bytes)
     }
 
     fn erase(&mut self, from: u32, to: u32) -> Result<(), Self::Error> {
-        NorFlash::erase(&mut self.storage, self.offset + from, self.offset + to)
+        self.0.erase(from, to)
     }
 }
 
@@ -388,7 +395,7 @@ struct ConfigState {
 }
 
 impl ConfigState {
-    fn load(mut storage: FlashStorage<'static>) -> Self {
+    fn load(flash: Option<&'static mut FlashStorage<'static>>) -> Self {
         let mut state = Self {
             flash: None,
             stored: None,
@@ -397,10 +404,9 @@ impl ConfigState {
             bindings: BINDINGS.take(),
             scratch: SCRATCH_BINDINGS.take(),
         };
-        let Some(offset) = find_config_partition(&mut storage) else {
+        let Some(mut flash) = flash.and_then(find_config_partition) else {
             return state;
         };
-        let mut flash = PartitionFlash { storage, offset };
         if let Ok(Some(loaded)) =
             storage::load_checked(&mut flash, state.json.as_mut_slice(), |json| {
                 config::parse_config(json, state.bindings).is_ok()
@@ -436,13 +442,14 @@ impl ConfigState {
     }
 }
 
-fn find_config_partition(storage: &mut FlashStorage<'static>) -> Option<u32> {
+fn find_config_partition(flash: &'static mut FlashStorage<'static>) -> Option<PartitionFlash> {
     let mut table_buffer = [0u8; PARTITION_TABLE_MAX_LEN];
-    let table = partitions::read_partition_table(storage, &mut table_buffer).ok()?;
+    let table = partitions::read_partition_table(flash, &mut table_buffer).ok()?;
     let entry = table
         .iter()
-        .find(|entry| entry.label_as_str() == CONFIG_PARTITION_LABEL)?;
-    (entry.len() >= PARTITION_SIZE).then(|| entry.offset())
+        .find(|entry| entry.label_as_str() == CONFIG_PARTITION_LABEL)
+        .filter(|entry| entry.len() >= PARTITION_SIZE)?;
+    entry.as_flash_region(flash).ok().map(PartitionFlash)
 }
 
 // Macros

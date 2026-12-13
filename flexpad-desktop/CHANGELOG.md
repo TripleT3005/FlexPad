@@ -1,8 +1,40 @@
 # Changelog: FlexPad configurator
 
-All notable changes to the FlexPad configurator (desktop app), grouped by version in the style of [Keep a Changelog](https://keepachangelog.com/). The section of each version is used as its release notes (tag `v<version>`). Changes on `main` that are not released yet are collected under [Unreleased] and move into the section of the next version. Up to 1.1.0, app and firmware were released together, so those sections also list firmware changes; the firmware has its own [changelog](../flexpad-firmware/CHANGELOG.md) since then.
+All notable changes to the FlexPad configurator (desktop app), grouped by version in the style of [Keep a Changelog](https://keepachangelog.com/). The section of each version is used as its release notes (tag `v<version>`). Changes on `dev` that are not released yet are collected under [Unreleased] and move into the section of the next version. Up to 1.1.0, app and firmware were released together, so those sections also list firmware changes; the firmware has its own [changelog](../flexpad-firmware/CHANGELOG.md) since then.
 
-Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `main`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt. Bis 1.1.0 erschienen App und Firmware gemeinsam, diese Abschnitte nennen daher auch Änderungen an der Firmware; seitdem hat die Firmware ihren eigenen [Changelog](../flexpad-firmware/CHANGELOG.md).
+Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt. Bis 1.1.0 erschienen App und Firmware gemeinsam, diese Abschnitte nennen daher auch Änderungen an der Firmware; seitdem hat die Firmware ihren eigenen [Changelog](../flexpad-firmware/CHANGELOG.md).
+
+## [1.8.3] - 2026-12-13
+
+### English
+
+#### Changed
+- Includes firmware 1.5.3.
+
+#### Fixed
+- Saving a profile under a name that differs from another profile only in case (e.g. `desk` and `Desk`) now asks before overwriting it, as for any existing profile. Before, it replaced the other profile on Windows and macOS without asking.
+- Presets and the default macros of new tiles press the letters of the keyboard layout chosen in the profile, e.g. "Select All" presses Ctrl+A instead of Ctrl+Q and "Close Tab" Ctrl+W instead of Ctrl+Z on a French layout.
+- After a firmware update or a new scan, **Connect** uses the device as found by the latest scan, so the app no longer reports outdated firmware after a successful update.
+- On Windows, the window opens where it was closed again when the monitors use different scaling, instead of elsewhere or off screen.
+
+#### Security
+- Updated *serde_json* to 1.0.157, which fixes a crash on specially crafted JSON (RUSTSEC-2026-0650), for example in an imported profile.
+- The update check now offers the hybrid post-quantum key exchange X25519MLKEM768. With a server that supports it, a recorded connection is protected against being decrypted later with a quantum computer. For this, FlexPad now takes its TLS cryptography from *aws-lc-rs* instead of *ring*. The other libraries FlexPad is built from are updated as well.
+
+### Deutsch
+
+#### Geändert
+- Enthält Firmware 1.5.3.
+
+#### Behoben
+- Wer ein Profil unter einem Namen speichert, der sich von einem anderen Profil nur in der Groß-/Kleinschreibung unterscheidet (z. B. `desk` und `Desk`), wird jetzt vor dem Überschreiben gefragt wie bei jedem vorhandenen Profil. Bisher wurde das andere Profil unter Windows und macOS ohne Rückfrage ersetzt.
+- Vorlagen und die Standardmakros neuer Kacheln drücken die Buchstaben des im Profil gewählten Tastaturlayouts, z. B. drückt „Select All“ bei französischem Layout Strg+A statt Strg+Q und „Close Tab“ Strg+W statt Strg+Z.
+- Nach einem Firmware-Update oder einem neuen Scan verbindet **Connect** das Gerät mit den Daten des letzten Scans; die App meldet nach einem erfolgreichen Update keine veraltete Firmware mehr.
+- Unter Windows öffnet das Fenster bei Monitoren mit unterschiedlicher Skalierung wieder dort, wo es geschlossen wurde, statt an anderer Stelle oder außerhalb des Bildschirms.
+
+#### Sicherheit
+- *serde_json* auf 1.0.157 aktualisiert, das einen Absturz bei präpariertem JSON behebt (RUSTSEC-2026-0650), etwa in einem importierten Profil.
+- Die Update-Prüfung bietet jetzt den hybriden Post-Quanten-Schlüsselaustausch X25519MLKEM768 an. Mit einem Server, der ihn unterstützt, ist eine mitgeschnittene Verbindung davor geschützt, später mit einem Quantencomputer entschlüsselt zu werden. Dafür nimmt FlexPad die Kryptografie für TLS jetzt aus *aws-lc-rs* statt aus *ring*. Die übrigen Bibliotheken, aus denen FlexPad gebaut wird, sind ebenfalls aktualisiert.
 
 ## [1.8.2] - 2026-12-07
 

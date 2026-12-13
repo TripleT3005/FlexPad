@@ -29,7 +29,7 @@ FlexPad is a freely configurable macro pad based on the ESP32-S3. The board acts
 ### Hardware
 | Part | Notes |
 |---|---|
-| ESP32-S3 board with native USB | Developed with an ESP32-S3 dev module with 16 MB flash and 8 MB octal PSRAM (N16R8) |
+| ESP32-S3 board with native USB and at least 8 MB flash | Developed with an ESP32-S3 dev module with 16 MB flash and 8 MB octal PSRAM (N16R8). Boards with only 4 MB flash cannot store a profile, because the profile partition starts after the first 4 MB. |
 | Push buttons | One side to a GPIO pin, the other side to GND. Internal pull-ups are used, no resistors needed. |
 | EC11 rotary encoder (optional) | Pins A and B to two GPIO pins, the middle pin C to GND. The push button of the encoder like a normal button. |
 | Toggle switch (optional) | Like a push button: one side to a GPIO pin, the other side to GND. Closed is on, open is off. |
@@ -93,7 +93,7 @@ A profile already stored on the device is kept: the image ends before the profil
    - **Pins**: choose the GPIO pin for each connection of the component (only free, usable pins are offered),
    - **Parameters**: debounce time, and for encoders the steps per detent and the direction. For buttons and the push button of an encoder: **Repeat while held** with the time until the first repeat and the time between repeats, or, once the long press has a macro, the time after which a press counts as long (default 500 ms),
    - **Functions** (e.g. press, long press, turn right, turn left; for a toggle switch turn on and turn off): open one to edit its macro. Without a long-press macro, a button runs its macro right when it is pressed; with one, a short press runs on release and a long press as soon as the time is reached. Long press and repeat exclude each other,
-   - in a function, build the macro from **Presets** or add actions (Press, Release, Delay, Media, Text) one by one. **Advanced View** shows the macro as raw JSON for editing.
+   - in a function, build the macro from **Presets** or add actions (Press, Release, Delay, Media, Text) one by one. Presets and the macros of new tiles press the letters of the keyboard layout chosen in the profile, e.g. "Select All" presses Ctrl and the key labeled A, which is `KeyQ` on a French layout; so choose the layout first. **Advanced View** shows the macro as raw JSON for editing.
    - **Test** next to a function runs its macro once on the connected device without saving anything; the answer (queued, busy or the reason for an error) is shown at the function. The macro types into the window that has the focus; text uses the keyboard layout of the profile stored on the device.
 6. The **Profile** menu at the end of the profile row holds the profile actions: **Save Profile** stores the profile on your computer, **New Profile** saves a copy under a new name. **Set Config** sends the profile to the device.
 7. To pass a profile on or keep a backup, **Export...** in the same menu saves the current profile as a JSON file wherever you choose. **Import...** reads such a file (older formats are converted), adds it to the profile list and opens it; if a profile with that name already exists, the import gets a new name such as `Desk_2` instead of replacing it. **Open profile folder** opens the profile folder in your file manager. On Linux the file dialogs need `zenity` or `kdialog`.
@@ -123,7 +123,7 @@ The app and the device talk over the USB serial port of the board (line-based te
 
 | Command | Response |
 |---|---|
-| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<serial number>,<firmware version>` |
+| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<serial number>,<firmware version>,<protocol version>` |
 | `GET_CONFIG` | `CONFIG_DATA:<profile JSON>` |
 | `SET_CONFIG:<profile JSON>` | `CONFIG_SAVED`, or `CONFIG_ERROR:<reason>` (e.g. `unusable_pin:35`, `duplicate_pin:4`) without changing the stored profile |
 | `RUN_MACRO:<function JSON>` | Runs a macro for testing, e.g. `RUN_MACRO:{"actions":[{"media":"mute"}]}`: `MACRO_QUEUED`, or `MACRO_ERROR:<reason>` |
@@ -137,7 +137,7 @@ Key names describe the physical key position on a US keyboard, using the names o
 ### Privacy
 - **The firmware never connects to the internet.** The app makes one optional request, the update check: at start and then every 24 hours while it runs, it sends an HTTPS GET request to `https://api.github.com/repos/TripleT3005/FlexPad/releases/latest` and receives the information about the latest release (version number and link), which is compared with the installed version; if it is newer, "Version x.y.z available" appears in the status bar at the bottom and opens the release page in your browser when clicked. Nothing is downloaded or installed. GitHub sees your IP address and the `User-Agent` `FlexPad/<version>`; nothing else is sent. Switch it off with **Check for updates** in the status bar (saved in the settings); then the app makes no request at all.
 - The app only talks to serial ports on your computer. To find FlexPad devices it only opens USB serial ports whose USB serial number starts with `FlexPad-` (Espressif vendor ID `303A`) and asks them with `GET_DEVICE_INFO`; other devices are not touched. A scan also looks in the port list for an ESP32-S3 in bootloader mode (`303A:0009`) without opening it; that port is only opened when you click "Install firmware" or "Update firmware".
-- Profiles and settings are stored per user: on Windows in `%APPDATA%\FlexPad`, on macOS in `~/Library/Application Support/FlexPad`, on Linux settings in `~/.config/flexpad` and profiles in `~/.local/share/flexpad` (or the folders set in `XDG_CONFIG_HOME` and `XDG_DATA_HOME`). Files from the folder `FlexPad` in the home directory used by earlier versions are moved there once on start. Position and size of the window belong to the computer and are kept in `window.json`: on Windows in `%LOCALAPPDATA%\FlexPad`, on macOS next to the settings, on Linux in `~/.local/state/flexpad` (or `XDG_STATE_HOME`). The device stores the complete profile you send to it, so **Load Config** shows the same profile on any computer. Older profiles are converted to the current format when loaded.
+- Profiles and settings are stored per user: on Windows in `%APPDATA%\FlexPad`, on macOS in `~/Library/Application Support/FlexPad`, on Linux settings in `~/.config/flexpad` and profiles in `~/.local/share/flexpad` (or the folders set in `XDG_CONFIG_HOME` and `XDG_DATA_HOME`). Files from the folder `FlexPad` in the home directory used by earlier versions are moved there once on start. Position and size of the window belong to the computer and are kept in `window.json`: on Windows in `%LOCALAPPDATA%\FlexPad`, on macOS next to the settings, on Linux in `~/.local/state/flexpad` (or `XDG_STATE_HOME`). The device stores the complete profile you send to it, so **Load Config** shows the same profile on any computer. It also keeps the profile saved before, so that an interrupted save does not lose the configuration; each save completely overwrites the older of the two. Older profiles are converted to the current format when loaded.
 - The language files are built into the app or read from the local `lang` folder next to the settings; choosing a language makes no network request.
 - Component definitions are built into the app or read from the local `components` folder next to the settings; they cause no network requests.
 - **Export...** and **Import...** only write or read the file you choose in the file dialog, and **Open profile folder** only opens the local profile folder; none of them makes a network request. The dialogs are those of the system (on macOS via `osascript`, on Linux via `zenity` or `kdialog`).
@@ -165,14 +165,14 @@ Without further setup the app is built without firmware, and firmware updates ar
 The icons in [`assets/icons`](assets/icons) (ICO and PNG in all common sizes) are generated from `icon.svg` with [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs), which needs Node.js and Edge or Chrome: `node render-icons.mjs assets/icons`. The app, the setup, the Linux and macOS packages and the release announcement take their icon from there.
 
 #### Firmware
-The firmware in `flexpad-firmware/` needs the Xtensa Rust toolchain and `espflash`:
+The firmware in `flexpad-firmware/` needs `espflash` and the Xtensa Rust toolchain in the version the workflows use (`ESP_TOOLCHAIN_VERSION`; esp-hal 1.3 needs 1.100.0.0 or newer):
 
 ```
 cargo install espup espflash --locked
-espup install --targets esp32s3
+espup install --targets esp32s3 --toolchain-version 1.100.0.0
 ```
 
-Afterwards, open a new terminal (Linux and macOS: `. ~/export-esp.sh`) and build. The repository does not pin the toolchain, so select it once for the folder with `rustup override set esp` (stored in rustup, not in the repository) or call `cargo +esp …`:
+Afterwards, open a new terminal (Linux and macOS: `. ~/export-esp.sh`) and build. The repository does not select the toolchain itself, so select it once for the folder with `rustup override set esp` (stored in rustup, not in the repository) or call `cargo +esp …`:
 
 ```
 cd flexpad-firmware
@@ -226,7 +226,7 @@ FlexPad ist ein frei konfigurierbares Makropad auf Basis des ESP32-S3. Das Board
 ### Hardware
 | Bauteil | Hinweise |
 |---|---|
-| ESP32-S3-Board mit nativem USB | Entwickelt mit einem ESP32-S3-Dev-Module mit 16 MB Flash und 8 MB Octal-PSRAM (N16R8) |
+| ESP32-S3-Board mit nativem USB und mindestens 8 MB Flash | Entwickelt mit einem ESP32-S3-Dev-Module mit 16 MB Flash und 8 MB Octal-PSRAM (N16R8). Boards mit nur 4 MB Flash können kein Profil speichern, weil die Profil-Partition erst nach den ersten 4 MB beginnt. |
 | Taster | Eine Seite an einen GPIO-Pin, die andere an GND. Die internen Pull-ups werden genutzt, Widerstände sind nicht nötig. |
 | EC11-Drehencoder (optional) | Pins A und B an zwei GPIO-Pins, der mittlere Pin C an GND. Der Taster des Encoders wie ein normaler Taster. |
 | Kippschalter (optional) | Wie ein Taster: eine Seite an einen GPIO-Pin, die andere an GND. Geschlossen ist ein, offen ist aus. |
@@ -290,7 +290,7 @@ Ein bereits gespeichertes Profil bleibt erhalten: Das Image endet vor der Profil
    - **Pins**: für jeden Anschluss des Bauteils den GPIO-Pin wählen (angeboten werden nur freie, nutzbare Pins),
    - **Parameter**: Entprellzeit, bei Encodern zusätzlich Schritte pro Raste und Drehrichtung. Bei Tastern und dem Drucktaster eines Encoders: **Repeat while held** mit der Zeit bis zur ersten Wiederholung und der Zeit zwischen den Wiederholungen oder, sobald langes Drücken ein Makro hat, die Zeit, ab der ein Druck als lang gilt (Standard 500 ms),
    - **Funktionen** (z. B. Drücken, Lang drücken, Rechts drehen, Links drehen; beim Kippschalter Einschalten und Ausschalten): aufklappen, um das Makro zu bearbeiten. Ohne Makro für langes Drücken löst ein Taster sofort beim Drücken aus; mit einem läuft das kurze Drücken beim Loslassen und das lange, sobald die Zeit erreicht ist. Langes Drücken und Wiederholen schließen sich aus,
-   - in einer Funktion das Makro aus **Presets** übernehmen oder Aktionen (Press, Release, Delay, Media, Text) einzeln hinzufügen. **Advanced View** zeigt das Makro als rohes JSON zum Bearbeiten.
+   - in einer Funktion das Makro aus **Presets** übernehmen oder Aktionen (Press, Release, Delay, Media, Text) einzeln hinzufügen. Vorlagen und die Makros neuer Kacheln drücken die Buchstaben des im Profil gewählten Tastaturlayouts, z. B. drückt „Select All“ Strg und die mit A beschriftete Taste, bei französischem Layout also `KeyQ`; das Layout daher zuerst wählen. **Advanced View** zeigt das Makro als rohes JSON zum Bearbeiten.
    - **Test** neben einer Funktion führt ihr Makro einmal auf dem verbundenen Gerät aus, ohne etwas zu speichern; die Antwort (in der Warteschlange, ausgelastet oder der Grund eines Fehlers) erscheint an der Funktion. Das Makro tippt in das Fenster, das den Fokus hat; Text verwendet das Tastaturlayout des auf dem Gerät gespeicherten Profils.
 6. Das Menü **Profile** am Ende der Profilzeile enthält die Profil-Aktionen: **Save Profile** speichert das Profil auf dem Rechner, **New Profile** speichert eine Kopie unter neuem Namen. **Set Config** überträgt das Profil auf das Gerät.
 7. Zum Weitergeben oder Sichern speichert **Export...** im selben Menü das aktuelle Profil als JSON-Datei an einem frei wählbaren Ort. **Import...** liest eine solche Datei (ältere Formate werden umgewandelt), nimmt sie in die Profilliste auf und öffnet sie; gibt es schon ein Profil mit diesem Namen, bekommt der Import einen neuen Namen wie `Desk_2`, statt es zu ersetzen. **Open profile folder** öffnet den Profilordner im Dateimanager. Unter Linux brauchen die Dateidialoge `zenity` oder `kdialog`.
@@ -320,7 +320,7 @@ App und Gerät sprechen über den USB-Seriell-Port des Boards miteinander (zeile
 
 | Befehl | Antwort |
 |---|---|
-| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<Seriennummer>,<Firmware-Version>` |
+| `GET_DEVICE_INFO` | `DEVICE_INFO:FlexPad,<Seriennummer>,<Firmware-Version>,<Protokollversion>` |
 | `GET_CONFIG` | `CONFIG_DATA:<Profil-JSON>` |
 | `SET_CONFIG:<Profil-JSON>` | `CONFIG_SAVED` oder `CONFIG_ERROR:<grund>` (z. B. `unusable_pin:35`, `duplicate_pin:4`), ohne das gespeicherte Profil zu ändern |
 | `RUN_MACRO:<funktions-JSON>` | Führt ein Makro zum Testen aus, z. B. `RUN_MACRO:{"actions":[{"media":"mute"}]}`: `MACRO_QUEUED` oder `MACRO_ERROR:<grund>` |
@@ -334,7 +334,7 @@ Tastennamen beschreiben die physische Tastenposition auf einer US-Tastatur, mit 
 ### Datenschutz
 - **Die Firmware verbindet sich nie mit dem Internet.** Die App macht eine einzige optionale Anfrage, die Update-Prüfung: beim Start und danach alle 24 Stunden, solange sie läuft, sendet sie eine HTTPS-GET-Anfrage an `https://api.github.com/repos/TripleT3005/FlexPad/releases/latest` und erhält die Angaben zum neuesten Release (Versionsnummer und Link), die mit der installierten Version verglichen werden; ist sie neuer, erscheint in der Statusleiste unten „Version x.y.z available“, ein Klick öffnet die Release-Seite im Browser. Es wird nichts heruntergeladen oder installiert. GitHub sieht deine IP-Adresse und den `User-Agent` `FlexPad/<Version>`; sonst wird nichts gesendet. Abschalten lässt sich die Prüfung mit **Check for updates** in der Statusleiste (wird in den Einstellungen gespeichert); dann macht die App überhaupt keine Anfrage.
 - Die App spricht nur mit seriellen Ports am eigenen Rechner. Um FlexPad-Geräte zu finden, öffnet sie nur USB-Seriell-Ports, deren USB-Seriennummer mit `FlexPad-` beginnt (Espressif-Hersteller-ID `303A`), und fragt sie mit `GET_DEVICE_INFO` ab; andere Geräte bleiben unberührt. Ein Scan sucht in der Portliste außerdem nach einem ESP32-S3 im Bootloader-Modus (`303A:0009`), ohne ihn zu öffnen; dieser Port wird nur geöffnet, wenn man „Install firmware“ oder „Update firmware“ klickt.
-- Profile und Einstellungen liegen pro Benutzer unter Windows in `%APPDATA%\FlexPad`, unter macOS in `~/Library/Application Support/FlexPad`, unter Linux die Einstellungen in `~/.config/flexpad` und die Profile in `~/.local/share/flexpad` (bzw. in den Ordnern aus `XDG_CONFIG_HOME` und `XDG_DATA_HOME`). Dateien aus dem Ordner `FlexPad` im Benutzerverzeichnis, den frühere Versionen nutzten, werden beim Start einmalig dorthin verschoben. Position und Größe des Fensters gehören zum Rechner und liegen in `window.json`: unter Windows in `%LOCALAPPDATA%\FlexPad`, unter macOS neben den Einstellungen, unter Linux in `~/.local/state/flexpad` (bzw. `XDG_STATE_HOME`). Das Gerät speichert das komplette Profil, das man ihm schickt; **Load Config** zeigt daher an jedem Rechner dasselbe Profil. Ältere Profile werden beim Laden ins aktuelle Format übernommen.
+- Profile und Einstellungen liegen pro Benutzer unter Windows in `%APPDATA%\FlexPad`, unter macOS in `~/Library/Application Support/FlexPad`, unter Linux die Einstellungen in `~/.config/flexpad` und die Profile in `~/.local/share/flexpad` (bzw. in den Ordnern aus `XDG_CONFIG_HOME` und `XDG_DATA_HOME`). Dateien aus dem Ordner `FlexPad` im Benutzerverzeichnis, den frühere Versionen nutzten, werden beim Start einmalig dorthin verschoben. Position und Größe des Fensters gehören zum Rechner und liegen in `window.json`: unter Windows in `%LOCALAPPDATA%\FlexPad`, unter macOS neben den Einstellungen, unter Linux in `~/.local/state/flexpad` (bzw. `XDG_STATE_HOME`). Das Gerät speichert das komplette Profil, das man ihm schickt; **Load Config** zeigt daher an jedem Rechner dasselbe Profil. Zusätzlich behält es das zuvor gespeicherte Profil, damit ein unterbrochenes Speichern die Konfiguration nicht verliert; jedes Speichern überschreibt das ältere der beiden vollständig. Ältere Profile werden beim Laden ins aktuelle Format übernommen.
 - Die Sprachdateien sind in die App eingebaut oder werden aus dem lokalen Ordner `lang` neben den Einstellungen gelesen; die Sprachwahl löst keine Netzwerkanfrage aus.
 - Bauteil-Definitionen sind in die App eingebaut oder werden aus dem lokalen Ordner `components` neben den Einstellungen gelesen; sie lösen keine Netzwerkanfragen aus.
 - **Export...** und **Import...** schreiben bzw. lesen nur die Datei, die man im Dateidialog wählt, und **Open profile folder** öffnet nur den lokalen Profilordner; keine davon löst eine Netzwerkanfrage aus. Die Dialoge sind die des Systems (unter macOS über `osascript`, unter Linux über `zenity` oder `kdialog`).
@@ -362,14 +362,14 @@ Ohne weitere Einstellung wird die App ohne Firmware gebaut, Firmware-Updates sin
 Die Icons in [`assets/icons`](assets/icons) (ICO und PNG in allen gängigen Größen) entstehen aus `icon.svg` mit [`render-icons.mjs`](https://github.com/TripleT3005/TripleT3005/blob/main/scripts/render-icons.mjs), das Node.js und Edge oder Chrome braucht: `node render-icons.mjs assets/icons`. App, Setup, Linux- und macOS-Pakete und die Release-Ankündigung nehmen ihr Icon von dort.
 
 #### Firmware
-Die Firmware in `flexpad-firmware/` braucht die Xtensa-Rust-Toolchain und `espflash`:
+Die Firmware in `flexpad-firmware/` braucht `espflash` und die Xtensa-Rust-Toolchain in der Version, die die Workflows nutzen (`ESP_TOOLCHAIN_VERSION`; esp-hal 1.3 braucht 1.100.0.0 oder neuer):
 
 ```
 cargo install espup espflash --locked
-espup install --targets esp32s3
+espup install --targets esp32s3 --toolchain-version 1.100.0.0
 ```
 
-Danach ein neues Terminal öffnen (Linux und macOS: `. ~/export-esp.sh`) und bauen. Das Repo legt die Toolchain nicht fest; sie wird einmalig für den Ordner mit `rustup override set esp` gewählt (gespeichert bei rustup, nicht im Repo) oder per `cargo +esp …` aufgerufen:
+Danach ein neues Terminal öffnen (Linux und macOS: `. ~/export-esp.sh`) und bauen. Das Repo wählt die Toolchain nicht selbst aus; sie wird einmalig für den Ordner mit `rustup override set esp` gewählt (gespeichert bei rustup, nicht im Repo) oder per `cargo +esp …` aufgerufen:
 
 ```
 cd flexpad-firmware

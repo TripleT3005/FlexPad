@@ -61,12 +61,9 @@ Before function objects, a function was a string with comma-separated actions: `
 
 ### Text and keyboard layouts
 
-USB keyboards send key positions, not characters; the computer's layout turns them into characters. For a text action, the firmware therefore looks up every character for the `keyboard_layout` of the profile and sends the key position with Shift or AltGr as needed:
+USB keyboards send key positions, not characters; the computer's layout turns them into characters. For a text action, the firmware therefore looks up every character for the `keyboard_layout` of the profile and sends the key position with Shift or AltGr as needed.
 
-| Layout | Characters |
-|---|---|
-| `us` | Letters `a`–`z`, `A`–`Z`, digits, space, line break (Enter), tab and all printable ASCII symbols |
-| `de` | The same, plus `ä ö ü Ä Ö Ü ß § ° ² ³ € µ ´`; `^`, `´` and `` ` `` and the vowels with these accents (`â é ò …`) are typed with the dead keys |
+The layouts are the files in [`layouts`](../layouts), one per code: `us` (English US), `en-GB` (English UK), `de` (German), `de-CH` (German, Switzerland) and `fr` (French). [LAYOUTS.md](../LAYOUTS.md) lists them and describes the format; each file names the characters its layout can type. All of them type the letters `a`–`z` and `A`–`Z`, digits, space, line break (Enter), tab and all printable ASCII symbols, plus the characters of their keyboard, e.g. `£` and `€` on `en-GB`, `ä ö ü ß` on `de` or `é è ç à ù` on `fr`. Vowels with accents (`â é ò …`) are typed as on the keyboard, with AltGr or a dead key.
 
 Characters the layout cannot type are skipped. The app lists them below the text action.
 
@@ -130,7 +127,7 @@ The profile is written by the app, stored on the device unchanged and read back 
 - `functions`: function → [function object](#functions). A missing function or an empty `actions` list means "nothing".
 - `parameters`: missing values use the defaults below; unknown parameters are ignored.
 - `component` names the component the tile was created from (`button`, `ec11`, `toggle-switch` or the id of an own [component definition](components.md)). The app uses it for the display; the firmware ignores it.
-- `keyboard_layout` (`us` or `de`, default `us`) is the layout of the computer the pad is used with. The app uses it to label the keys; the firmware uses it to turn the characters of text actions into key presses (see [Text and keyboard layouts](#text-and-keyboard-layouts)). Other values are rejected.
+- `keyboard_layout` (one of the codes in [Text and keyboard layouts](#text-and-keyboard-layouts), e.g. `us`, `en-GB`, `de`, `de-CH` or `fr`, case-insensitive; default `us`) is the layout of the computer the pad is used with. The app uses it to label the keys; the firmware uses it to turn the characters of text actions into key presses (see [Text and keyboard layouts](#text-and-keyboard-layouts)). Other values are rejected.
 
 ### Kinds
 
@@ -166,7 +163,7 @@ Profiles without `format` (from app versions before 0.1.0) are still accepted: e
 | `invalid_json:<position>` | Not valid JSON, e.g. a truncated transfer; byte position of the problem |
 | `invalid_structure:<part>` | A part has the wrong type (`root`, `tiles`, `tile`, `pins`, `functions`, `function`, `parameters`) |
 | `unsupported_format` | `format` is not 1 or 2 |
-| `unknown_layout` | `keyboard_layout` is not `us` or `de` |
+| `unknown_layout` | `keyboard_layout` is not one of the layout codes (see [Text and keyboard layouts](#text-and-keyboard-layouts)) |
 | `unknown_kind` / `unknown_role` / `unknown_function` | Not listed in [Kinds](#kinds) |
 | `duplicate_role` / `duplicate_function` | A tile names the same pin role or function more than once |
 | `invalid_parameter:<name>` | Parameter outside its range |
@@ -176,7 +173,7 @@ Profiles without `format` (from app versions before 0.1.0) are still accepted: e
 | `invalid_macro:<pin>` | A function object or macro string is malformed or contains an unknown action, key or media name |
 | `macro_too_large:<pin>` | A single macro takes more than 512 bytes on the device |
 | `macros_too_large` | All macros together exceed 8 KB |
-| `storage` | Writing to flash failed |
+| `storage` | Writing to flash failed, e.g. because the flash is smaller than 8 MB and the profile partition lies beyond its end |
 
 `MACRO_ERROR:<reason>`: `invalid_json:<position>`, `invalid_structure:<part>` (`function`, `actions`, `action`), `unknown_action:<name>`, `unknown_key:<name>`, `unknown_media:<name>`, `invalid_delay:<value>`, `invalid_text`, `too_large` (more than 512 bytes), `busy` (queue full).
 

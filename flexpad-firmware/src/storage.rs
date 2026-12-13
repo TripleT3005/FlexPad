@@ -12,6 +12,7 @@ const WORD_SIZE: usize = 4;
 const CHUNK_SIZE: usize = 256;
 // Smallest erasable unit of the ESP32-S3 flash.
 const SECTOR_SIZE: usize = 4096;
+const ERASED: u8 = 0xFF;
 
 // Flash access
 
@@ -163,9 +164,9 @@ pub fn save<F: ConfigFlash>(
         None => (0, 1),
     };
     let base = slot * SLOT_SIZE;
-    // Bytes behind the new data may keep an older config: the CRC covers only the stored length.
     let used = (HEADER_SIZE + data.len()).next_multiple_of(SECTOR_SIZE) as u32;
     flash.erase(base, base + used)?;
+    erase_leftovers(flash, base + used, base + SLOT_SIZE)?;
 
     let mut chunk = [0xFF; CHUNK_SIZE];
     let mut offset = 0;
@@ -189,6 +190,35 @@ pub fn save<F: ConfigFlash>(
         sequence,
         length: data.len(),
     })
+}
+
+// Leftovers of a larger or interrupted save are never read, because the CRC covers only the
+// stored length, but they may still hold macro texts of an older profile. Only sectors that are
+// not blank are erased, so that a typical save keeps its short pause.
+fn erase_leftovers<F: ConfigFlash>(flash: &mut F, from: u32, to: u32) -> Result<(), F::Error> {
+    let mut chunk = [0; CHUNK_SIZE];
+    for sector in (from..to).step_by(SECTOR_SIZE) {
+        let end = sector + SECTOR_SIZE as u32;
+        if !is_blank(flash, sector, end, &mut chunk)? {
+            flash.erase(sector, end)?;
+        }
+    }
+    Ok(())
+}
+
+fn is_blank<F: ConfigFlash>(
+    flash: &mut F,
+    from: u32,
+    to: u32,
+    chunk: &mut [u8; CHUNK_SIZE],
+) -> Result<bool, F::Error> {
+    for offset in (from..to).step_by(CHUNK_SIZE) {
+        flash.read(offset, chunk)?;
+        if chunk.iter().any(|&byte| byte != ERASED) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 // Checksum
@@ -215,7 +245,7 @@ mod tests {
     impl NorFlash {
         fn new() -> Self {
             Self {
-                bytes: vec![0xFF; PARTITION_SIZE as usize],
+                bytes: vec![ERASED; PARTITION_SIZE as usize],
                 fail_after_writes: None,
                 erased_bytes: 0,
             }
@@ -253,9 +283,17 @@ mod tests {
             assert_eq!(from as usize % SECTOR_SIZE, 0);
             assert_eq!(to as usize % SECTOR_SIZE, 0);
             self.erased_bytes += (to - from) as usize;
-            self.bytes[from as usize..to as usize].fill(0xFF);
+            self.bytes[from as usize..to as usize].fill(ERASED);
             Ok(())
         }
+    }
+
+    fn is_erased_behind(flash: &NorFlash, stored: StoredConfig) -> bool {
+        let base = (stored.slot * SLOT_SIZE) as usize;
+        let data_end = (HEADER_SIZE + stored.length).next_multiple_of(WORD_SIZE);
+        flash.bytes[base + data_end..base + SLOT_SIZE as usize]
+            .iter()
+            .all(|&byte| byte == ERASED)
     }
 
     fn load_text(flash: &mut NorFlash) -> Option<String> {
@@ -398,7 +436,7 @@ mod tests {
         save(&mut flash, None, &vec![b'b'; SECTOR_SIZE - HEADER_SIZE + 1]).unwrap();
         assert_eq!(flash.erased_bytes, 2 * SECTOR_SIZE);
 
-        flash.erased_bytes = 0;
+        let mut flash = NorFlash::new();
         save(&mut flash, None, b"").unwrap();
         assert_eq!(flash.erased_bytes, SECTOR_SIZE);
     }
@@ -422,11 +460,44 @@ mod tests {
         let third = save(&mut flash, Some(second), small.as_bytes()).unwrap();
         assert_eq!(third.slot, first.slot);
         assert_eq!(load_text(&mut flash), Some(small));
+        assert!(is_erased_behind(&flash, third));
 
         let fourth = save(&mut flash, Some(third), b"other slot again").unwrap();
         let fifth = save(&mut flash, Some(fourth), bigger.as_bytes()).unwrap();
         assert_eq!(fifth.slot, first.slot);
         assert_eq!(load_text(&mut flash), Some(bigger));
+    }
+
+    #[test]
+    fn save_erases_leftovers_only_where_they_are() {
+        let mut flash = NorFlash::new();
+        let first = save(&mut flash, None, &vec![b'a'; 3 * SECTOR_SIZE]).unwrap();
+        let second = save(&mut flash, Some(first), b"other slot").unwrap();
+
+        flash.erased_bytes = 0;
+        let third = save(&mut flash, Some(second), b"small").unwrap();
+        assert_eq!(flash.erased_bytes, 4 * SECTOR_SIZE);
+        assert!(is_erased_behind(&flash, third));
+
+        flash.erased_bytes = 0;
+        let fourth = save(&mut flash, Some(third), b"other slot again").unwrap();
+        assert_eq!(flash.erased_bytes, SECTOR_SIZE);
+        assert!(is_erased_behind(&flash, fourth));
+    }
+
+    #[test]
+    fn save_erases_data_of_an_interrupted_save() {
+        let mut flash = NorFlash::new();
+        let first = save(&mut flash, None, b"working config").unwrap();
+        flash.fail_after_writes = Some(2 * SECTOR_SIZE / CHUNK_SIZE);
+        assert!(save(&mut flash, Some(first), &vec![b'x'; 3 * SECTOR_SIZE]).is_err());
+        flash.fail_after_writes = None;
+
+        let second = save(&mut flash, Some(first), b"new").unwrap();
+
+        assert_eq!(second.slot, 1);
+        assert_eq!(load_text(&mut flash).as_deref(), Some("new"));
+        assert!(is_erased_behind(&flash, second));
     }
 
     #[test]

@@ -103,6 +103,66 @@ fn success_ends_the_access() {
     assert_eq!(app.status_message, "Found 1 device(s).");
 }
 
+fn device_on(port_name: &str, device_id: &str, firmware: &str) -> FlexPadDeviceInfo {
+    FlexPadDeviceInfo {
+        port_name: port_name.to_string(),
+        device_id: device_id.to_string(),
+        firmware_version: Some(firmware.to_string()),
+        protocol_version: 1,
+    }
+}
+
+#[test]
+fn a_new_scan_replaces_the_selection_with_its_current_data() {
+    let mut app = test_app();
+    let other = device_on("COM3", "FlexPad-FFFFFFFFFFFF", "0.3.0");
+    let updated = device_on("COM9", "FlexPad-0123456789AB", "0.3.0");
+
+    let _ = app.update(Message::DevicesScanned(
+        vec![other.clone(), updated.clone()],
+        None,
+    ));
+    assert_eq!(app.selected_device, Some(updated));
+
+    let moved = device_on("COM12", "FlexPad-0123456789AB", "0.3.0");
+    let _ = app.update(Message::DevicesScanned(
+        vec![other.clone(), moved.clone()],
+        None,
+    ));
+    assert_eq!(app.selected_device, Some(moved));
+
+    let replaced = device_on("COM12", "FlexPad-AAAAAAAAAAAA", "0.3.0");
+    let _ = app.update(Message::DevicesScanned(
+        vec![other.clone(), replaced.clone()],
+        None,
+    ));
+    assert_eq!(app.selected_device, Some(replaced));
+
+    let _ = app.update(Message::DevicesScanned(vec![other.clone()], None));
+    assert_eq!(app.selected_device, Some(other));
+}
+
+#[test]
+fn connecting_after_a_firmware_update_uses_the_new_version() {
+    let mut app = test_app();
+    app.device_task = Some(DeviceTask::Flashing);
+
+    let _ = app.update(Message::Flash(FlashEvent::Finished(Ok(
+        FlashOutcome::Restarted,
+    ))));
+    let updated = device_on("COM9", "FlexPad-0123456789AB", "0.3.0");
+    let _ = app.update(Message::DevicesScanned(vec![updated.clone()], None));
+    let _ = app.update(Message::ConnectDevice);
+    assert_eq!(app.device_task, Some(DeviceTask::Connecting));
+    let _ = app.update(Message::DeviceConnected(
+        updated.clone(),
+        Ok(Connection::open(UnpluggedLink)),
+    ));
+
+    assert_eq!(app.selected_device, Some(updated.clone()));
+    assert_eq!(app.connected_device, Some(updated));
+}
+
 #[test]
 fn errors_end_the_access() {
     let mut app = test_app();
@@ -243,6 +303,7 @@ fn firmware_update_needs_a_device_and_an_idle_port() {
 fn wired_app() -> FlexPadApp {
     let mut button = Tile::new(
         components::find("button").unwrap(),
+        KeyboardLayout::default(),
         "copy".to_string(),
         "Copy".to_string(),
         0.0,
@@ -251,6 +312,7 @@ fn wired_app() -> FlexPadApp {
     button.set_pin("switch", Some(4));
     let mut encoder = Tile::new(
         components::find("ec11").unwrap(),
+        KeyboardLayout::default(),
         "volume".to_string(),
         "Volume".to_string(),
         0.0,
@@ -291,6 +353,7 @@ fn switch_events_show_on_and_off() {
     let mut app = wired_app();
     let mut switch = Tile::new(
         components::find("toggle-switch").unwrap(),
+        KeyboardLayout::default(),
         "light".to_string(),
         "Light".to_string(),
         0.0,
@@ -573,5 +636,25 @@ fn added_tiles_get_unique_ids() {
     assert_eq!(
         app.tiles.last().map(|tile| tile.id.as_str()),
         Some("tile_5")
+    );
+}
+
+#[test]
+fn presets_press_the_letters_of_the_profile_layout() {
+    let mut app = wired_app();
+    app.keyboard_layout = KeyboardLayout::from_name("fr").unwrap();
+    app.selected_tile_id = Some("copy".to_string());
+
+    let _ = app.update(Message::ApplyPreset(
+        "press".to_string(),
+        Preset::Chord(&["ControlLeft", "KeyA"]),
+    ));
+
+    assert_eq!(
+        app.tiles[0].macro_for("press")[..2],
+        [
+            MacroAction::Press("ControlLeft".to_string()),
+            MacroAction::Press("KeyQ".to_string()),
+        ]
     );
 }
