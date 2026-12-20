@@ -18,6 +18,7 @@ use crate::keys::KeyboardLayout;
 use crate::macros::{Macro, MacroAction, Preset};
 use crate::profile::{Profile, Tile};
 use crate::system_open;
+use crate::system_theme;
 use crate::texts;
 use crate::theme;
 use crate::ui::header::{view_header, view_status_bar};
@@ -355,7 +356,7 @@ impl FlexPadApp {
             if theme::mode_override().is_some() {
                 Subscription::none()
             } else {
-                iced::system::theme_changes().map(Message::ThemeModeChanged)
+                system_theme::changes().map(Message::ThemeModeChanged)
             },
         ])
     }
@@ -668,7 +669,7 @@ fn read_system_theme() -> Task<Message> {
     if theme::mode_override().is_some() {
         Task::none()
     } else {
-        iced::system::theme().map(Message::ThemeModeChanged)
+        system_theme::current().map(Message::ThemeModeChanged)
     }
 }
 

@@ -10,11 +10,13 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 
 #### Changed
 - Updated third-party components: swash 0.2.11 with skrifa 0.50.0 for drawing text, ordered-float 5.5.1, uuid 1.29.3.
+- On Linux, the configurator now reads the system's light or dark mode from the desktop portal itself, through zbus 6. This drops mundy and zbus 5 with zvariant, zvariant_derive and zbus_names, which no longer receive updates.
 
 ### Deutsch
 
 #### Geändert
 - Fremdkomponenten aktualisiert: swash 0.2.11 mit skrifa 0.50.0 zum Zeichnen von Text, ordered-float 5.5.1, uuid 1.29.3.
+- Unter Linux liest der Konfigurator den hellen oder dunklen Modus des Systems jetzt selbst über das Desktop-Portal, mit zbus 6. Dadurch entfallen mundy und zbus 5 mit zvariant, zvariant_derive und zbus_names, die keine Updates mehr bekommen.
 
 ## [1.8.3] - 2026-12-13
 
