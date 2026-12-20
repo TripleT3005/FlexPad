@@ -4,6 +4,18 @@ All notable changes to the FlexPad configurator (desktop app), grouped by versio
 
 Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nach Version im Stil von [Keep a Changelog](https://keepachangelog.com/de/). Der Abschnitt einer Version wird als ihre Release-Notizen verwendet (Tag `v<Version>`). Änderungen auf `dev`, die noch nicht veröffentlicht sind, stehen unter [Unreleased] und wandern mit der nächsten Version in deren Abschnitt. Bis 1.1.0 erschienen App und Firmware gemeinsam, diese Abschnitte nennen daher auch Änderungen an der Firmware; seitdem hat die Firmware ihren eigenen [Changelog](../flexpad-firmware/CHANGELOG.md).
 
+## [Unreleased]
+
+### English
+
+#### Changed
+- Updated third-party components: swash 0.2.11 with skrifa 0.50.0 for drawing text, ordered-float 5.5.1, uuid 1.29.3.
+
+### Deutsch
+
+#### Geändert
+- Fremdkomponenten aktualisiert: swash 0.2.11 mit skrifa 0.50.0 zum Zeichnen von Text, ordered-float 5.5.1, uuid 1.29.3.
+
 ## [1.8.3] - 2026-12-13
 
 ### English
