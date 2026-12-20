@@ -17,6 +17,7 @@ mod macros;
 mod profile;
 mod release;
 mod system_open;
+mod system_theme;
 mod texts;
 mod theme;
 mod ui;
