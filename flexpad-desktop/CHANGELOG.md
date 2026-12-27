@@ -12,11 +12,17 @@ Alle wichtigen Änderungen am FlexPad-Konfigurator (Desktop-App), gegliedert nac
 - Updated third-party components: swash 0.2.11 with skrifa 0.50.0 for drawing text, ordered-float 5.5.1, ureq 3.6.1, uuid 1.30.0.
 - On Linux, the configurator now reads the system's light or dark mode from the desktop portal itself, through zbus 6. This drops mundy and zbus 5 with zvariant, zvariant_derive and zbus_names, which no longer receive updates.
 
+#### Security
+- Linux: updated rustix to 1.1.7, which fixes three security advisories rated low.
+
 ### Deutsch
 
 #### Geändert
 - Fremdkomponenten aktualisiert: swash 0.2.11 mit skrifa 0.50.0 zum Zeichnen von Text, ordered-float 5.5.1, ureq 3.6.1, uuid 1.30.0.
 - Unter Linux liest der Konfigurator den hellen oder dunklen Modus des Systems jetzt selbst über das Desktop-Portal, mit zbus 6. Dadurch entfallen mundy und zbus 5 mit zvariant, zvariant_derive und zbus_names, die keine Updates mehr bekommen.
+
+#### Sicherheit
+- Linux: rustix auf 1.1.7 aktualisiert; das behebt drei niedrig eingestufte Sicherheitsmeldungen.
 
 ## [1.8.3] - 2026-12-13
 
